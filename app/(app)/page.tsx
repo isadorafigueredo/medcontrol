@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { AlertTriangle, BellRing, Plus, SlidersHorizontal, UserPlus, Users } from 'lucide-react';
 import { getSessao } from '@/lib/auth';
 import { MedicamentoCard } from '@/components/MedicamentoCard';
-import { plural } from '@/lib/format';
+import { BotaoCompartilhar } from '@/components/BotaoCompartilhar';
+import { mensagemListaFalta, plural } from '@/lib/format';
 import type { MedicamentoStatus, StatusAlerta } from '@/types';
 
 const ORDEM: Record<StatusAlerta, number> = { critico: 0, vermelho: 1, amarelo: 2, verde: 3 };
@@ -57,6 +58,11 @@ export default async function PainelPage() {
                 </li>
               ))}
             </ul>
+            <BotaoCompartilhar
+              texto={mensagemListaFalta(atencao)}
+              rotulo={atencao.length > 1 ? 'Pedir ajuda aos amigos' : 'Pedir ajuda'}
+              className="btn mt-4 border border-current bg-white/70 hover:bg-white"
+            />
           </div>
         </section>
       )}

@@ -6,7 +6,8 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { AcoesEstoque } from '@/components/AcoesEstoque';
 import { BotaoConfirmar } from '@/components/BotaoConfirmar';
 import { alternarAtivo, excluirMedicamento } from '../actions';
-import { STATUS_INFO, TIPO_AJUSTE, dataBR, dataHoraBR, diasAte, numeroBR, plural } from '@/lib/format';
+import { BotaoCompartilhar } from '@/components/BotaoCompartilhar';
+import { STATUS_INFO, TIPO_AJUSTE, dataBR, dataHoraBR, diasAte, mensagemFalta, numeroBR, plural } from '@/lib/format';
 import type { AjusteEstoque, MedicamentoStatus, TipoAjuste } from '@/types';
 
 const ICONE_AJUSTE: Record<TipoAjuste, { icone: typeof Pill; classe: string; cor: string }> = {
@@ -67,6 +68,9 @@ export default async function DetalhesPage({
               Tomar {numeroBR(Number(med.consumo_diario))} comprimido(s) por dia
             </p>
           </div>
+          {med.status_alerta !== 'verde' && (
+            <BotaoCompartilhar texto={mensagemFalta(med)} rotulo="Pedir ajuda" className="btn-secundario shrink-0" />
+          )}
         </div>
 
         <dl className="mt-6 grid grid-cols-1 gap-3 border-t border-surface-high pt-6 sm:grid-cols-2 lg:grid-cols-4">

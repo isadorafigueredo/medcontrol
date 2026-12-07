@@ -73,3 +73,30 @@ export const TIPO_AJUSTE: Record<TipoAjuste, string> = {
   ajuste_manual: 'Ajuste manual de estoque',
   reposicao: 'Reposição registrada',
 };
+
+type MedParaMensagem = {
+  nome: string;
+  dosagem: string | null;
+  status_alerta: StatusAlerta;
+  dias_restantes: number;
+};
+
+function situacao(m: MedParaMensagem): string {
+  if (m.status_alerta === 'critico') return 'acabou';
+  if (m.dias_restantes <= 0) return 'acaba hoje';
+  return `acaba em ${plural(m.dias_restantes, 'dia', 'dias')}`;
+}
+
+function nomeCompleto(m: MedParaMensagem): string {
+  return m.dosagem ? `${m.nome} ${m.dosagem}` : m.nome;
+}
+
+/** Texto para pedir ajuda aos amigos quando um medicamento está faltando. */
+export function mensagemFalta(m: MedParaMensagem): string {
+  return `Oi! Estou precisando de *${nomeCompleto(m)}*: meu estoque ${situacao(m)}. Alguém tem ou pode me ajudar a conseguir? 🙏`;
+}
+
+export function mensagemListaFalta(meds: MedParaMensagem[]): string {
+  const linhas = meds.map((m) => `• *${nomeCompleto(m)}*: ${situacao(m)}`);
+  return `Oi! Estou precisando destes medicamentos:\n${linhas.join('\n')}\n\nAlguém tem ou pode me ajudar a conseguir? 🙏`;
+}

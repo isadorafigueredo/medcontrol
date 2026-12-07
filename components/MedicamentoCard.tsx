@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { Pill, Package, Clock } from 'lucide-react';
 import { StatusBadge } from './StatusBadge';
-import { STATUS_INFO, numeroBR, plural } from '@/lib/format';
+import { BotaoCompartilhar } from './BotaoCompartilhar';
+import { STATUS_INFO, mensagemFalta, numeroBR, plural } from '@/lib/format';
 import type { MedicamentoStatus } from '@/types';
 
 export function MedicamentoCard({ med, isAdmin }: { med: MedicamentoStatus; isAdmin: boolean }) {
@@ -37,7 +38,10 @@ export function MedicamentoCard({ med, isAdmin }: { med: MedicamentoStatus; isAd
         </div>
       </div>
 
-      <div className="flex shrink-0 gap-2">
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+        {med.status_alerta !== 'verde' && (
+          <BotaoCompartilhar texto={mensagemFalta(med)} className="btn-secundario w-full sm:w-auto" />
+        )}
         {isAdmin && urgente ? (
           <Link
             href={`/medicamentos/${med.id}?acao=reposicao`}
