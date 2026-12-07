@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, BellRing, Plus, LogOut } from 'lucide-react';
+import { LayoutDashboard, BellRing, Plus, LogOut, Users } from 'lucide-react';
 import { Logo } from './Logo';
 import { sair } from '@/app/login/actions';
 
 const itens = [
   { href: '/', rotulo: 'Painel', icone: LayoutDashboard, admin: false },
   { href: '/lembretes', rotulo: 'Lembretes', icone: BellRing, admin: true },
+  { href: '/usuarios', rotulo: 'Pessoas', icone: Users, admin: true },
 ];
 
 function ativo(pathname: string, href: string) {

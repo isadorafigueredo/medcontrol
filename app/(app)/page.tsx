@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AlertTriangle, BellRing, Plus, SlidersHorizontal } from 'lucide-react';
+import { AlertTriangle, BellRing, Plus, SlidersHorizontal, UserPlus, Users } from 'lucide-react';
 import { getSessao } from '@/lib/auth';
 import { MedicamentoCard } from '@/components/MedicamentoCard';
 import { plural } from '@/lib/format';
@@ -72,6 +72,21 @@ export default async function PainelPage() {
           </div>
           <Link href="/lembretes" className="btn-secundario">
             <SlidersHorizontal className="h-5 w-5" aria-hidden /> Ajustar alertas
+          </Link>
+        </section>
+      )}
+
+      {isAdmin && (
+        <section className="cartao mt-3 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary-soft text-secondary">
+            <Users className="h-5 w-5" aria-hidden />
+          </div>
+          <div className="flex-1">
+            <h2 className="font-semibold">Pessoas com acesso</h2>
+            <p className="text-sm text-on-surface-variant">Crie logins para familiares acompanharem seus medicamentos.</p>
+          </div>
+          <Link href="/usuarios#nova-pessoa" className="btn-secundario">
+            <UserPlus className="h-5 w-5" aria-hidden /> Adicionar pessoa
           </Link>
         </section>
       )}
