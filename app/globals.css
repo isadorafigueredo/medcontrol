@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-surface text-on-surface antialiased;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-md px-5 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:opacity-60;
+  }
+  .btn-primario {
+    @apply btn bg-primary-dark text-white hover:bg-primary;
+  }
+  .btn-secundario {
+    @apply btn border border-outline bg-white text-on-surface hover:bg-surface-low;
+  }
+  .btn-neutro {
+    @apply btn bg-surface-high text-on-surface hover:bg-surface-highest;
+  }
+  .btn-perigo {
+    @apply btn bg-status-vermelho text-white hover:bg-status-critico;
+  }
+  .campo {
+    @apply block min-h-[52px] w-full rounded-md border border-outline-variant bg-surface px-4 text-base text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30;
+  }
+  .rotulo {
+    @apply mb-2 block text-sm font-semibold text-on-surface;
+  }
+  .cartao {
+    @apply rounded-lg bg-white shadow-raised;
+  }
+}
