@@ -87,8 +87,15 @@ function situacao(m: MedParaMensagem): string {
   return `acaba em ${plural(m.dias_restantes, 'dia', 'dias')}`;
 }
 
+/** Dosagem com a unidade: "50" vira "50 mg"; se já tiver unidade (ex.: "5 ml"), fica como está. */
+export function dosagemBR(d: string | null | undefined): string {
+  const s = (d ?? '').trim();
+  if (!s) return '';
+  return /^\d+([.,]\d+)?$/.test(s) ? `${s} mg` : s;
+}
+
 function nomeCompleto(m: MedParaMensagem): string {
-  return m.dosagem ? `${m.nome} ${m.dosagem}` : m.nome;
+  return m.dosagem ? `${m.nome} ${dosagemBR(m.dosagem)}` : m.nome;
 }
 
 /** Texto para pedir ajuda aos amigos quando um medicamento está faltando. */

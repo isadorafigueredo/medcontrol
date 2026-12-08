@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Pill, Package, Clock } from 'lucide-react';
 import { StatusBadge } from './StatusBadge';
 import { BotaoCompartilhar } from './BotaoCompartilhar';
-import { STATUS_INFO, mensagemFalta, numeroBR, plural } from '@/lib/format';
+import { STATUS_INFO, dosagemBR, mensagemFalta, numeroBR, plural } from '@/lib/format';
 import type { MedicamentoStatus } from '@/types';
 
 export function MedicamentoCard({ med, podeEditar }: { med: MedicamentoStatus; podeEditar: boolean }) {
@@ -19,7 +19,7 @@ export function MedicamentoCard({ med, podeEditar }: { med: MedicamentoStatus; p
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-xl font-semibold text-primary-darker">
             {med.nome}
-            {med.dosagem && <span className="ml-1.5 font-semibold text-on-surface-variant">{med.dosagem}</span>}
+            {med.dosagem && <span className="ml-1.5 font-semibold text-on-surface-variant">{dosagemBR(med.dosagem)}</span>}
           </h2>
           <StatusBadge status={med.status_alerta} dias={med.dias_restantes} />
         </div>

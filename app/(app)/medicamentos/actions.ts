@@ -10,6 +10,12 @@ function inteiro(v: FormDataEntryValue | null): number {
   return Number.isFinite(n) ? n : NaN;
 }
 
+// O campo já mostra "mg"; se a pessoa digitar "50mg" ou "50 mg", guarda só "50"
+function normalizarDosagem(v: FormDataEntryValue | null): string | null {
+  const s = String(v ?? '').trim().replace(/\s*mg\.?$/i, '').trim();
+  return s === '' ? null : s;
+}
+
 function textoOuNulo(v: FormDataEntryValue | null): string | null {
   const s = String(v ?? '').trim();
   return s === '' ? null : s;
@@ -48,7 +54,7 @@ export async function salvarMedicamento(_prev: FormState, formData: FormData): P
 
   const campos = {
     nome,
-    dosagem: textoOuNulo(formData.get('dosagem')),
+    dosagem: normalizarDosagem(formData.get('dosagem')),
     comprimidos_por_cartela: comprimidosPorCartela,
     consumo_diario: consumoDiario,
     horario_tomar: horario,

@@ -54,7 +54,20 @@ export function MedicamentoForm({ med }: { med?: Medicamento }) {
 
         <div>
           <label htmlFor="dosagem" className="rotulo">Dosagem</label>
-          <input id="dosagem" name="dosagem" defaultValue={med?.dosagem ?? ''} placeholder="Ex.: 50mg, 2000UI" className="campo" />
+          <div className="relative">
+            <input
+              id="dosagem"
+              name="dosagem"
+              defaultValue={med?.dosagem ?? ''}
+              inputMode="decimal"
+              placeholder="Ex.: 50"
+              aria-describedby="dosagem-unidade"
+              className="campo pr-14"
+            />
+            <span id="dosagem-unidade" className="pointer-events-none absolute inset-y-0 right-0 flex w-14 items-center justify-center font-semibold text-on-surface-variant">
+              mg
+            </span>
+          </div>
         </div>
 
         {!editando && (

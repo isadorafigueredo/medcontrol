@@ -158,7 +158,8 @@ Deno.serve(async (req) => {
 
   const candidatos: Lembrete[] = [];
   for (const med of (meds ?? []) as Medicamento[]) {
-    const nome = med.dosagem ? `${med.nome} ${med.dosagem}` : med.nome;
+    const dose = (med.dosagem ?? '').trim();
+    const nome = dose ? `${med.nome} ${/^\d+([.,]\d+)?$/.test(dose) ? `${dose} mg` : dose}` : med.nome;
     const aplicaveis = ((configs ?? []) as Config[]).filter(
       (c) => c.dono_id === med.dono_id && (c.medicamento_id === null || c.medicamento_id === med.id),
     );

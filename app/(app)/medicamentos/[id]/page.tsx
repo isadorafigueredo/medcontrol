@@ -7,7 +7,7 @@ import { AcoesEstoque } from '@/components/AcoesEstoque';
 import { BotaoConfirmar } from '@/components/BotaoConfirmar';
 import { alternarAtivo, excluirMedicamento } from '../actions';
 import { BotaoCompartilhar } from '@/components/BotaoCompartilhar';
-import { STATUS_INFO, TIPO_AJUSTE, dataBR, dataHoraBR, diasAte, mensagemFalta, numeroBR, plural } from '@/lib/format';
+import { STATUS_INFO, TIPO_AJUSTE, dataBR, dosagemBR, dataHoraBR, diasAte, mensagemFalta, numeroBR, plural } from '@/lib/format';
 import type { AjusteEstoque, MedicamentoStatus, TipoAjuste } from '@/types';
 
 const ICONE_AJUSTE: Record<TipoAjuste, { icone: typeof Pill; classe: string; cor: string }> = {
@@ -67,7 +67,7 @@ export default async function DetalhesPage({
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-bold text-primary-darker">
                 {med.nome}
-                {med.dosagem && <span className="ml-2 text-on-surface-variant">{med.dosagem}</span>}
+                {med.dosagem && <span className="ml-2 text-on-surface-variant">{dosagemBR(med.dosagem)}</span>}
               </h1>
               <StatusBadge status={med.status_alerta} dias={med.dias_restantes} />
               {!med.ativo && (

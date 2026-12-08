@@ -5,7 +5,7 @@ import { MedicamentoCard } from '@/components/MedicamentoCard';
 import { BotaoCompartilhar } from '@/components/BotaoCompartilhar';
 import { Frasco } from '@/components/Frasco';
 import { Avatar } from '@/components/Avatar';
-import { mensagemListaFalta, plural } from '@/lib/format';
+import { dosagemBR, mensagemListaFalta, plural } from '@/lib/format';
 import type { MedicamentoStatus, StatusAlerta } from '@/types';
 
 const ORDEM: Record<StatusAlerta, number> = { critico: 0, vermelho: 1, amarelo: 2, verde: 3 };
@@ -101,7 +101,7 @@ export default async function PainelPage() {
             <ul className="mt-1 space-y-0.5 text-base">
               {atencao.map((m) => (
                 <li key={m.id}>
-                  <strong>{m.nome}{m.dosagem ? ` ${m.dosagem}` : ''}</strong>:{' '}
+                  <strong>{m.nome}{m.dosagem ? ` ${dosagemBR(m.dosagem)}` : ''}</strong>:{' '}
                   {m.status_alerta === 'critico'
                     ? 'o estoque acabou.'
                     : `acaba em ${plural(m.dias_restantes, 'dia', 'dias')}.`}
