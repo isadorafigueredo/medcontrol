@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { getSessao } from '@/lib/auth';
 import type { FormState } from '@/types';
 
-export type Pessoa = { id: string; nome: string; email: string };
+export type Pessoa = { id: string; nome: string; email: string; avatar: string | null };
 
 type Resposta = { erro?: string; ok?: boolean; criada?: boolean; seguidores?: Pessoa[]; acompanho?: Pessoa[] };
 

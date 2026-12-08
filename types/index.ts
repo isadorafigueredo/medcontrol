@@ -8,6 +8,7 @@ export interface Profile {
   nome: string;
   papel: Papel;
   whatsapp: string | null;
+  avatar: string | null;
   criado_em: string;
 }
 

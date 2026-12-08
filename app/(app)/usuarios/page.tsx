@@ -1,6 +1,7 @@
 import { Eye, Plus, Trash2, Users } from 'lucide-react';
 import { listarPessoas, removerPessoa, deixarDeAcompanhar, type Pessoa } from './actions';
 import { NovoUsuarioForm } from '@/components/NovoUsuarioForm';
+import { Avatar } from '@/components/Avatar';
 import { BotaoConfirmar } from '@/components/BotaoConfirmar';
 
 function ListaPessoas({
@@ -21,9 +22,7 @@ function ListaPessoas({
     <ul className="mt-4 space-y-3">
       {pessoas.map((p) => (
         <li key={p.id} className="flex items-center gap-4 rounded-md bg-surface-low p-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-base font-bold uppercase text-primary-dark">
-            {(p.nome || p.email).slice(0, 1)}
-          </span>
+          <Avatar nome={p.nome || p.email} avatar={p.avatar} />
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{p.nome || p.email}</p>
             <p className="truncate text-sm text-on-surface-variant">{p.email}</p>

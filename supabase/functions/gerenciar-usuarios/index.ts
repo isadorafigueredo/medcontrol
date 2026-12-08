@@ -86,11 +86,17 @@ Deno.serve(async (req) => {
     if (error) return json({ erro: error.message }, 500);
     const ids = Array.from(new Set((acessos ?? []).flatMap((a) => [a.dono_id, a.visualizador_id]).filter((id) => id !== eu)));
     const [{ data: perfis }, emails] = await Promise.all([
-      ids.length ? admin.from('profiles').select('id, nome').in('id', ids) : Promise.resolve({ data: [] }),
+      ids.length ? admin.from('profiles').select('id, nome, avatar').in('id', ids) : Promise.resolve({ data: [] }),
       emailsPorId(admin, ids),
     ]);
-    const nomes = new Map((perfis ?? []).map((p: { id: string; nome: string }) => [p.id, p.nome]));
-    const pessoa = (id: string) => ({ id, nome: nomes.get(id) ?? '', email: emails.get(id) ?? '' });
+    type Perfil = { id: string; nome: string; avatar: string | null };
+    const perfisPorId = new Map((perfis ?? []).map((p: Perfil) => [p.id, p]));
+    const pessoa = (id: string) => ({
+      id,
+      nome: perfisPorId.get(id)?.nome ?? '',
+      email: emails.get(id) ?? '',
+      avatar: perfisPorId.get(id)?.avatar ?? null,
+    });
     return json({
       seguidores: (acessos ?? []).filter((a) => a.dono_id === eu).map((a) => pessoa(a.visualizador_id)),
       acompanho: (acessos ?? []).filter((a) => a.visualizador_id === eu).map((a) => pessoa(a.dono_id)),

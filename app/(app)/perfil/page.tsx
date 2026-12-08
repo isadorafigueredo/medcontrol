@@ -1,8 +1,10 @@
-import { CalendarDays, LogOut, Mail } from 'lucide-react';
+import { CalendarDays, LogOut, Mail, Pencil } from 'lucide-react';
 import { getSessao } from '@/lib/auth';
 import { sair } from '@/app/login/actions';
 import { Frasco } from '@/components/Frasco';
 import { NomeForm, SenhaForm } from '@/components/PerfilForms';
+import { EscolherAvatar } from '@/components/EscolherAvatar';
+import { Avatar } from '@/components/Avatar';
 import { dataBR } from '@/lib/format';
 
 export default async function PerfilPage() {
@@ -25,10 +27,13 @@ export default async function PerfilPage() {
     <>
       <header className="relative isolate overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#3e5a1e_0%,#557a2b_60%,#6f9440_100%)] p-6 text-white shadow-floating sm:p-9">
         <Frasco tom="claro" className="absolute -right-8 -top-10 -z-10 w-32 -rotate-[140deg] opacity-40 sm:w-40" />
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-white text-3xl font-bold uppercase text-primary-darker ring-4 ring-white/25">
-            {nome.slice(0, 1)}
-          </span>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+          <a href="#avatar" className="group relative shrink-0 self-start rounded-full" aria-label="Trocar avatar">
+            <Avatar nome={nome} avatar={profile?.avatar} className="h-24 w-24 text-4xl ring-4 ring-white/30" corInicial="bg-white text-primary-darker" />
+            <span className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-primary-light text-primary-darker ring-4 ring-primary-dark group-hover:bg-white">
+              <Pencil className="h-4 w-4" aria-hidden />
+            </span>
+          </a>
           <div className="min-w-0">
             <p className="text-base font-medium text-primary-light">Meu perfil</p>
             <h1 className="truncate text-3xl font-bold leading-tight sm:text-4xl">{nome}</h1>
@@ -54,6 +59,7 @@ export default async function PerfilPage() {
       </header>
 
       <div className="mt-6 space-y-5">
+        <EscolherAvatar nome={nome} atual={profile?.avatar ?? null} />
         <NomeForm nome={profile?.nome ?? ''} />
         <SenhaForm />
       </div>

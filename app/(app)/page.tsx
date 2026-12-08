@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { AlertTriangle, BellRing, Eye, Plus, SlidersHorizontal, UserPlus, Users } from 'lucide-react';
+import { AlertTriangle, BellRing, Plus, SlidersHorizontal, UserPlus, Users } from 'lucide-react';
 import { getSessao } from '@/lib/auth';
 import { MedicamentoCard } from '@/components/MedicamentoCard';
 import { BotaoCompartilhar } from '@/components/BotaoCompartilhar';
 import { Frasco } from '@/components/Frasco';
+import { Avatar } from '@/components/Avatar';
 import { mensagemListaFalta, plural } from '@/lib/format';
 import type { MedicamentoStatus, StatusAlerta } from '@/types';
 
@@ -20,13 +21,14 @@ export default async function PainelPage() {
   const outros = todos.filter((m) => m.dono_id !== user.id && m.ativo);
   const donos = Array.from(new Set(outros.map((m) => m.dono_id)));
   const { data: perfis } = donos.length
-    ? await supabase.from('profiles').select('id, nome').in('id', donos)
-    : { data: [] as { id: string; nome: string }[] };
-  const nomeDono = new Map((perfis ?? []).map((p) => [p.id, p.nome]));
+    ? await supabase.from('profiles').select('id, nome, avatar').in('id', donos)
+    : { data: [] as { id: string; nome: string; avatar: string | null }[] };
+  const perfilDono = new Map((perfis ?? []).map((p) => [p.id, p]));
   const compartilhados = donos
     .map((id) => ({
       id,
-      nome: nomeDono.get(id) ?? 'Outra pessoa',
+      nome: perfilDono.get(id)?.nome ?? 'Outra pessoa',
+      avatar: perfilDono.get(id)?.avatar ?? null,
       meds: outros
         .filter((m) => m.dono_id === id)
         .sort((a, b) => ORDEM[a.status_alerta] - ORDEM[b.status_alerta] || a.dias_restantes - b.dias_restantes),
@@ -175,8 +177,8 @@ export default async function PainelPage() {
 
       {compartilhados.map((grupo) => (
         <section key={grupo.id} className="mt-10" aria-label={`Medicamentos de ${grupo.nome}`}>
-          <h2 className="flex items-center gap-2 text-2xl font-bold">
-            <Eye className="h-6 w-6 text-secondary" aria-hidden /> Medicamentos de {grupo.nome}
+          <h2 className="flex items-center gap-3 text-2xl font-bold text-primary-darker">
+            <Avatar nome={grupo.nome} avatar={grupo.avatar} className="h-11 w-11 text-lg" /> Medicamentos de {grupo.nome}
           </h2>
           <p className="mt-1 text-base text-on-surface-variant">Você acompanha, mas só {grupo.nome} pode alterar.</p>
           <div className="mt-4 space-y-4">

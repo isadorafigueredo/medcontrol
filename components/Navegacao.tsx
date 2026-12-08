@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutDashboard, BellRing, Plus, LogOut, Users, UserRound } from 'lucide-react';
 import { Logo } from './Logo';
+import { Avatar } from './Avatar';
 import { sair } from '@/app/login/actions';
 
 const itens = [
@@ -17,7 +18,7 @@ function ativo(pathname: string, href: string) {
   return href === '/' ? pathname === '/' || pathname.startsWith('/medicamentos') : pathname.startsWith(href);
 }
 
-export function Navegacao({ nome, email }: { nome: string; email: string }) {
+export function Navegacao({ nome, email, avatar }: { nome: string; email: string; avatar: string | null }) {
   const pathname = usePathname();
   const visiveis = itens;
 
@@ -45,9 +46,12 @@ export function Navegacao({ nome, email }: { nome: string; email: string }) {
             <Plus className="h-5 w-5" aria-hidden /> Novo medicamento
           </Link>
           <div className="flex items-center justify-between gap-2 px-1">
-            <Link href="/perfil" className="min-w-0 rounded-md px-2 py-1 hover:bg-white/10" title="Meu perfil">
-              <p className="truncate text-sm font-semibold text-white">{nome}</p>
-              <p className="truncate text-sm text-white/60">{email}</p>
+            <Link href="/perfil" className="flex min-w-0 items-center gap-3 rounded-full py-1 pl-1 pr-3 hover:bg-white/10" title="Meu perfil">
+              <Avatar nome={nome} avatar={avatar} className="h-10 w-10 text-base" corInicial="bg-primary-light text-primary-darker" />
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-white">{nome}</span>
+                <span className="block truncate text-sm text-white/60">{email}</span>
+              </span>
             </Link>
             <form action={sair}>
               <button type="submit" className="flex h-11 w-11 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white" aria-label="Sair">
@@ -61,11 +65,9 @@ export function Navegacao({ nome, email }: { nome: string; email: string }) {
       {/* Mobile: topo */}
       <header className="sticky top-0 z-20 flex items-center justify-between bg-primary-darker px-4 py-3 lg:hidden">
         <Logo claro />
-        <form action={sair}>
-          <button type="submit" className="flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm font-semibold text-white/80 hover:bg-white/10">
-            <LogOut className="h-5 w-5" aria-hidden /> Sair
-          </button>
-        </form>
+        <Link href="/perfil" className="flex items-center rounded-full p-1 hover:bg-white/10" aria-label="Meu perfil">
+          <Avatar nome={nome} avatar={avatar} className="h-10 w-10 text-base" corInicial="bg-primary-light text-primary-darker" />
+        </Link>
       </header>
 
       {/* Mobile: barra inferior */}

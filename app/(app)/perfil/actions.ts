@@ -28,3 +28,13 @@ export async function trocarSenha(_prev: FormState, formData: FormData): Promise
   }
   return { ok: 'Senha trocada. Use a nova senha no próximo acesso.' };
 }
+
+export async function salvarAvatar(avatar: string | null): Promise<FormState> {
+  const { AVATARES } = await import('@/components/Avatares');
+  if (avatar !== null && !AVATARES.some((a) => a.id === avatar)) return { erro: 'Avatar inválido.' };
+  const { supabase, user } = await getSessao();
+  const { error } = await supabase.from('profiles').update({ avatar }).eq('id', user.id);
+  if (error) return { erro: 'Não foi possível salvar o avatar. Tente novamente.' };
+  revalidatePath('/', 'layout');
+  return { ok: 'Avatar atualizado.' };
+}
