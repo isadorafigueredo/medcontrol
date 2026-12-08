@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFormState } from 'react-dom';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { adicionarLembrete, salvarWhatsapp } from '@/app/(app)/lembretes/actions';
+import { adicionarLembrete } from '@/app/(app)/lembretes/actions';
 import { BotaoEnviar } from './BotaoEnviar';
 import type { FormState } from '@/types';
 
@@ -21,44 +21,6 @@ function Mensagem({ estado }: { estado: FormState }) {
       </p>
     );
   return null;
-}
-
-/** Formata enquanto digita: +55 (47) 99123-4567 */
-function formatarTelefone(valor: string): string {
-  const d = valor.replace(/\D/g, '').slice(0, 13);
-  if (d.length === 0) return '';
-  let s = `+${d.slice(0, 2)}`;
-  if (d.length > 2) s += ` (${d.slice(2, 4)}`;
-  if (d.length > 4) s += `) ${d.slice(4, d.length === 13 ? 9 : 8)}`;
-  if (d.length > (d.length === 13 ? 9 : 8)) s += `-${d.slice(d.length === 13 ? 9 : 8)}`;
-  return s;
-}
-
-export function WhatsappForm({ atual }: { atual: string | null }) {
-  const [estado, acao] = useFormState(salvarWhatsapp, undefined);
-  const [numero, setNumero] = useState(formatarTelefone(atual ?? ''));
-
-  return (
-    <form action={acao} className="mt-6 border-t border-primary/15 pt-5">
-      <label htmlFor="whatsapp" className="rotulo text-base">Seu número de WhatsApp</label>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <input
-          id="whatsapp"
-          name="whatsapp"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="+55 (47) 99123-4567"
-          value={numero}
-          onChange={(e) => setNumero(formatarTelefone(e.target.value))}
-          className="campo min-w-0 flex-1 bg-white text-xl tracking-wide sm:max-w-md"
-        />
-        <BotaoEnviar className="btn-primario whitespace-nowrap" pendente="Salvando...">Salvar número</BotaoEnviar>
-      </div>
-      <p className="mt-2 text-sm text-on-surface-variant">Comece com 55 (Brasil), depois o DDD e o número.</p>
-      <div className="mt-2"><Mensagem estado={estado} /></div>
-    </form>
-  );
 }
 
 export function NovoLembreteForm({ medicamentos }: { medicamentos: { id: string; nome: string }[] }) {

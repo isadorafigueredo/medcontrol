@@ -74,7 +74,7 @@ export default async function PainelPage() {
           </div>
           <div className="flex-1">
             <h2 className="font-semibold">Configuração de lembretes</h2>
-            <p className="text-sm text-on-surface-variant">Avisos automáticos por WhatsApp para estoque baixo e receitas.</p>
+            <p className="text-sm text-on-surface-variant">Avisos automáticos por e-mail para estoque baixo e receitas.</p>
           </div>
           <Link href="/lembretes" className="btn-secundario">
             <SlidersHorizontal className="h-5 w-5" aria-hidden /> Ajustar alertas

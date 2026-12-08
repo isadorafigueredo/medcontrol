@@ -1,10 +1,11 @@
-// Edge Function: verifica lembretes do dia e envia WhatsApp ao(s) admin(s).
+// Edge Function: verifica lembretes do dia e envia e-mail ao(s) admin(s) via Resend.
 // Chamada diariamente pelo pg_cron com o cabeçalho x-cron-secret.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 type Medicamento = {
   id: string;
   nome: string;
+  dosagem: string | null;
   ativo: boolean;
   estoque_comprimidos: number;
   dias_restantes: number;
@@ -25,8 +26,11 @@ type Lembrete = {
   tipo: string;
   dias_antes: number;
   referencia: string;
+  assunto: string;
   mensagem: string;
 };
+
+const SITE = 'https://medicamentocontrol.com.br';
 
 function hojeSaoPaulo(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -41,20 +45,37 @@ function dataBR(iso: string): string {
   return `${d}/${m}/${a}`;
 }
 
-async function enviarWhatsApp(numero: string, texto: string): Promise<boolean> {
-  const url = Deno.env.get('WHATSAPP_API_URL');
-  const token = Deno.env.get('WHATSAPP_API_TOKEN');
-  if (!url || !token) {
-    console.error('WHATSAPP_API_URL ou WHATSAPP_API_TOKEN não configurados');
+function escapar(s: string): string {
+  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+}
+
+function html(assunto: string, mensagem: string): string {
+  return `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#191c1e">
+  <h2 style="color:#005c55;margin-bottom:8px">${escapar(assunto)}</h2>
+  <p style="font-size:17px;line-height:1.5">${escapar(mensagem)}</p>
+  <p style="margin-top:24px"><a href="${SITE}" style="background:#005c55;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Abrir o MedControl</a></p>
+  <p style="font-size:13px;color:#6e7977;margin-top:24px">Você recebe este aviso porque é administrador do MedControl.</p>
+</div>`;
+}
+
+async function enviarEmail(para: string[], assunto: string, mensagem: string): Promise<boolean> {
+  const chave = Deno.env.get('RESEND_API_KEY');
+  if (!chave) {
+    console.error('RESEND_API_KEY não configurada');
     return false;
   }
-  // Formato genérico; ajuste o corpo conforme o provedor escolhido.
-  const resp = await fetch(url, {
+  const resp = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ number: numero.replace(/\D/g, ''), text: texto }),
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${chave}` },
+    body: JSON.stringify({
+      from: Deno.env.get('EMAIL_REMETENTE') ?? 'MedControl <onboarding@resend.dev>',
+      to: para,
+      subject: assunto,
+      text: `${mensagem}\n\n${SITE}`,
+      html: html(assunto, mensagem),
+    }),
   });
-  if (!resp.ok) console.error('Falha no WhatsApp', resp.status, await resp.text());
+  if (!resp.ok) console.error('Falha no e-mail', resp.status, await resp.text());
   return resp.ok;
 }
 
@@ -78,13 +99,16 @@ Deno.serve(async (req) => {
     await Promise.all([
       supabase.from('medicamentos_status').select('*').eq('ativo', true),
       supabase.from('lembretes_config').select('*').eq('ativo', true),
-      supabase.from('profiles').select('whatsapp').eq('papel', 'admin').not('whatsapp', 'is', null),
+      supabase.from('profiles').select('id').eq('papel', 'admin'),
     ]);
   if (e1 || e2 || e3) {
     return Response.json({ erro: (e1 ?? e2 ?? e3)!.message }, { status: 500 });
   }
 
-  const numeros = (admins ?? []).map((a) => a.whatsapp as string).filter((n) => n.trim() !== '');
+  // E-mails dos administradores (familiares nunca recebem)
+  const idsAdmin = new Set((admins ?? []).map((a) => a.id));
+  const { data: lista } = await supabase.auth.admin.listUsers({ perPage: 200 });
+  const emails = (lista?.users ?? []).filter((u) => idsAdmin.has(u.id) && u.email).map((u) => u.email!);
 
   // Data da última entrada de estoque, para não repetir o aviso de estoque zerado todo dia
   const { data: entradas } = await supabase
@@ -100,6 +124,7 @@ Deno.serve(async (req) => {
 
   const candidatos: Lembrete[] = [];
   for (const med of (meds ?? []) as Medicamento[]) {
+    const nome = med.dosagem ? `${med.nome} ${med.dosagem}` : med.nome;
     const aplicaveis = ((configs ?? []) as Config[]).filter(
       (c) => c.medicamento_id === null || c.medicamento_id === med.id,
     );
@@ -111,7 +136,8 @@ Deno.serve(async (req) => {
         tipo: 'estoque_zerado',
         dias_antes: 0,
         referencia: ultimaEntrada.get(med.id) ?? hoje,
-        mensagem: `🚨 MedControl: o estoque de *${med.nome}* acabou. Faça a reposição o quanto antes.`,
+        assunto: `🚨 ${nome}: estoque acabou`,
+        mensagem: `O estoque de ${nome} acabou. Faça a reposição o quanto antes.`,
       });
     }
 
@@ -123,9 +149,10 @@ Deno.serve(async (req) => {
           tipo: 'estoque',
           dias_antes: c.dias_antes,
           referencia: med.data_prevista_termino,
+          assunto: `💊 ${nome} acaba em ${c.dias_antes} dia(s)`,
           mensagem:
-            `💊 MedControl: *${med.nome}* acaba em ${c.dias_antes} dia(s) ` +
-            `(previsão: ${dataBR(med.data_prevista_termino)}). Restam ${med.estoque_comprimidos} comprimido(s).`,
+            `${nome} acaba em ${c.dias_antes} dia(s), com previsão de término em ` +
+            `${dataBR(med.data_prevista_termino)}. Restam ${med.estoque_comprimidos} comprimido(s).`,
         });
       }
       if (c.tipo === 'receita' && med.validade_receita && diasEntre(hoje, med.validade_receita) === c.dias_antes) {
@@ -135,9 +162,10 @@ Deno.serve(async (req) => {
           tipo: 'receita',
           dias_antes: c.dias_antes,
           referencia: med.validade_receita,
+          assunto: `📄 Receita de ${nome} vence em ${c.dias_antes} dia(s)`,
           mensagem:
-            `📄 MedControl: a receita de *${med.nome}* vence em ${c.dias_antes} dia(s) ` +
-            `(${dataBR(med.validade_receita)}). Renove a receita ou compre o medicamento.`,
+            `A receita de ${nome} vence em ${c.dias_antes} dia(s) (${dataBR(med.validade_receita)}). ` +
+            `Renove a receita ou compre o medicamento.`,
         });
       }
     }
@@ -162,9 +190,8 @@ Deno.serve(async (req) => {
       continue;
     }
 
-    let ok = numeros.length > 0;
-    for (const n of numeros) ok = (await enviarWhatsApp(n, l.mensagem)) && ok;
-    if (numeros.length === 0) console.error('Nenhum admin com WhatsApp cadastrado');
+    if (emails.length === 0) console.error('Nenhum admin com e-mail');
+    const ok = emails.length > 0 && (await enviarEmail(emails, l.assunto, l.mensagem));
 
     await supabase.from('lembretes_enviados').upsert(
       {

@@ -1,7 +1,7 @@
-import { Archive, FileText, MessageCircle, Plus, Trash2 } from 'lucide-react';
+import { Archive, FileText, Mail, Plus, Trash2 } from 'lucide-react';
 import { exigirAdmin } from '@/lib/auth';
 import { alternarLembrete, removerLembrete } from './actions';
-import { NovoLembreteForm, WhatsappForm } from '@/components/LembretesForms';
+import { NovoLembreteForm } from '@/components/LembretesForms';
 import { BotaoConfirmar } from '@/components/BotaoConfirmar';
 import { plural } from '@/lib/format';
 import type { LembreteConfig, TipoLembrete } from '@/types';
@@ -82,7 +82,7 @@ function ListaLembretes({
 }
 
 export default async function LembretesPage() {
-  const { supabase, profile } = await exigirAdmin();
+  const { supabase, user } = await exigirAdmin();
   const [{ data: configs }, { data: meds }] = await Promise.all([
     supabase.from('lembretes_config').select('*').order('dias_antes', { ascending: false }),
     supabase.from('medicamentos').select('id, nome').eq('ativo', true).order('nome'),
@@ -105,16 +105,17 @@ export default async function LembretesPage() {
       <section className="mt-6 rounded-lg border border-primary/20 bg-primary-soft p-5">
         <div className="flex gap-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-white">
-            <MessageCircle className="h-5 w-5" aria-hidden />
+            <Mail className="h-5 w-5" aria-hidden />
           </div>
-          <div>
-            <h2 className="text-lg font-semibold">Os lembretes chegam no seu WhatsApp.</h2>
-            <p className="text-base text-on-surface-variant">
-              A verificação roda todo dia às 6h. Familiares não recebem mensagens.
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold">Os lembretes chegam no seu e-mail.</h2>
+            <p className="mt-1 break-all text-lg font-semibold text-primary-dark">{user.email}</p>
+            <p className="mt-1 text-base text-on-surface-variant">
+              A verificação roda todo dia às 6h. Familiares não recebem lembretes. Se não encontrar os e-mails, olhe
+              também a caixa de spam.
             </p>
           </div>
         </div>
-        <WhatsappForm atual={profile?.whatsapp ?? null} />
       </section>
 
       <section className="cartao mt-5 p-5 sm:p-7">

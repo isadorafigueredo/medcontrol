@@ -36,16 +36,3 @@ export async function adicionarLembrete(_prev: FormState, formData: FormData): P
   revalidatePath('/lembretes');
   return { ok: 'Lembrete adicionado.' };
 }
-
-export async function salvarWhatsapp(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { supabase, user } = await exigirAdmin();
-  const numero = String(formData.get('whatsapp') ?? '').replace(/\D/g, '');
-  if (numero && (numero.length < 12 || numero.length > 13))
-    return { erro: 'Use o formato com DDI e DDD, ex.: 55 11 91234-5678.' };
-
-  const { error } = await supabase.from('profiles').update({ whatsapp: numero || null }).eq('id', user.id);
-  if (error) return { erro: 'Não foi possível salvar o número.' };
-
-  revalidatePath('/lembretes');
-  return { ok: 'Número salvo.' };
-}
