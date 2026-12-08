@@ -11,7 +11,7 @@ const VANTAGENS = [
 // Layout das telas de login e cadastro: arte à esquerda, formulário à direita.
 export function TelaEntrada({ children }: { children: React.ReactNode }) {
   return (
-    <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+    <main className="grid min-h-screen grid-rows-[auto_1fr] lg:grid-cols-[1.1fr_1fr] lg:grid-rows-1">
       <section className="relative isolate overflow-hidden bg-[linear-gradient(160deg,#efe6d6_0%,#e2d3bb_55%,#cdb999_100%)] px-6 pb-8 pt-6 sm:px-10 sm:pb-12 sm:pt-8 lg:flex lg:flex-col lg:justify-center lg:px-16 lg:py-16">
         <Frasco className="absolute -left-12 -top-24 -z-10 hidden w-40 rotate-[150deg] opacity-90 lg:block lg:w-44" />
         <Frasco tom="claro" className="absolute -right-12 -top-10 -z-10 w-28 -rotate-[130deg] opacity-80 sm:w-36 lg:right-6 lg:top-6 lg:w-44 lg:opacity-100" />
