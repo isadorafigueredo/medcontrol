@@ -3,13 +3,15 @@ import { AlertTriangle, BellRing, Eye, Plus, SlidersHorizontal, UserPlus, Users 
 import { getSessao } from '@/lib/auth';
 import { MedicamentoCard } from '@/components/MedicamentoCard';
 import { BotaoCompartilhar } from '@/components/BotaoCompartilhar';
+import { Frasco } from '@/components/Frasco';
 import { mensagemListaFalta, plural } from '@/lib/format';
 import type { MedicamentoStatus, StatusAlerta } from '@/types';
 
 const ORDEM: Record<StatusAlerta, number> = { critico: 0, vermelho: 1, amarelo: 2, verde: 3 };
 
 export default async function PainelPage() {
-  const { supabase, user } = await getSessao();
+  const { supabase, user, profile } = await getSessao();
+  const primeiroNome = (profile?.nome ?? user.email ?? '').split(/[\s@]/)[0];
   const { data } = await supabase.from('medicamentos_status').select('*').order('nome');
   const todos = (data ?? []) as MedicamentoStatus[];
   const meds = todos.filter((m) => m.dono_id === user.id);
@@ -36,16 +38,46 @@ export default async function PainelPage() {
     .sort((a, b) => ORDEM[a.status_alerta] - ORDEM[b.status_alerta] || a.dias_restantes - b.dias_restantes);
   const inativos = meds.filter((m) => !m.ativo);
   const atencao = ativos.filter((m) => m.status_alerta !== 'verde');
+  const proximoFim = ativos.length ? Math.max(0, Math.min(...ativos.map((m) => m.dias_restantes))) : null;
   const temCritico = atencao.some((m) => m.status_alerta === 'critico' || m.status_alerta === 'vermelho');
 
   return (
     <>
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold sm:text-4xl">Meus medicamentos</h1>
-          <p className="mt-1 text-base text-on-surface-variant">Acompanhe seu estoque diário e suas reposições.</p>
-        </div>
-        <Link href="/medicamentos/novo" className="btn-primario hidden sm:inline-flex lg:hidden">
+      <header className="relative isolate overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#3e5a1e_0%,#557a2b_60%,#6f9440_100%)] p-6 text-white shadow-floating sm:p-9">
+        <Frasco tom="claro" className="absolute -right-8 -top-10 -z-10 w-32 -rotate-[140deg] opacity-40 sm:w-40" />
+        <Frasco tom="claro" className="absolute -bottom-16 right-24 -z-10 hidden w-36 rotate-[25deg] opacity-30 sm:block" />
+        <p className="text-base font-medium text-primary-light">Olá, {primeiroNome}</p>
+        <h1 className="mt-1 text-3xl font-bold leading-tight sm:text-4xl">
+          Meus <span className="text-primary-light">medicamentos</span>
+        </h1>
+        <p className="mt-2 max-w-md text-base text-white/80">Acompanhe seu estoque diário e suas reposições.</p>
+
+        <dl className="mt-6 flex flex-wrap gap-6 sm:gap-10">
+          <div className="selo">
+            <dd className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-2xl font-bold text-primary-darker ring-4 ring-white/25">
+              {ativos.length}
+            </dd>
+            <dt className="text-sm font-semibold text-white/90">Em uso</dt>
+          </div>
+          <div className="selo">
+            <dd
+              className={`flex h-16 w-16 items-center justify-center rounded-full text-2xl font-bold ring-4 ring-white/25 ${
+                atencao.length > 0 ? 'bg-status-amarelo-fundo text-status-amarelo-texto' : 'bg-white text-primary-darker'
+              }`}
+            >
+              {atencao.length}
+            </dd>
+            <dt className="text-sm font-semibold text-white/90">Precisam de atenção</dt>
+          </div>
+          <div className="selo">
+            <dd className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-2xl font-bold text-primary-darker ring-4 ring-white/25">
+              {proximoFim ?? '—'}
+            </dd>
+            <dt className="text-sm font-semibold text-white/90">Dias até o próximo acabar</dt>
+          </div>
+        </dl>
+
+        <Link href="/medicamentos/novo" className="btn mt-7 bg-white text-primary-darker hover:bg-primary-light lg:hidden">
           <Plus className="h-5 w-5" aria-hidden /> Novo medicamento
         </Link>
       </header>

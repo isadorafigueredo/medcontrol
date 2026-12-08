@@ -2,22 +2,18 @@
 
 import Link from 'next/link';
 import { useFormState } from 'react-dom';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { entrar } from './actions';
 import { BotaoEnviar } from '@/components/BotaoEnviar';
-import { Logo } from '@/components/Logo';
+import { TelaEntrada } from '@/components/TelaEntrada';
 
 export default function LoginPage() {
   const [estado, acao] = useFormState(entrar, undefined);
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <Logo />
-        </div>
-        <div className="cartao p-6 sm:p-8">
-          <h1 className="text-2xl font-bold">Entrar</h1>
+    <TelaEntrada>
+        <div className="cartao p-6 sm:p-9">
+          <h2 className="text-3xl font-bold text-primary-darker">Entrar</h2>
           <p className="mt-1 text-base text-on-surface-variant">Acesse seus medicamentos e reposições.</p>
 
           {estado?.erro && (
@@ -36,16 +32,18 @@ export default function LoginPage() {
               <label htmlFor="senha" className="rotulo">Senha</label>
               <input id="senha" name="senha" type="password" autoComplete="current-password" required className="campo" />
             </div>
-            <BotaoEnviar className="btn-primario w-full" pendente="Entrando...">Entrar</BotaoEnviar>
+            <BotaoEnviar className="btn-primario w-full min-h-[54px] text-lg" pendente="Entrando...">Entrar</BotaoEnviar>
           </form>
         </div>
         <div className="mt-6 text-center">
           <p className="text-base text-on-surface-variant">Ainda não tem conta?</p>
-          <Link href="/cadastro" className="btn-secundario mt-2 w-full">
-            Criar minha conta
+          <Link href="/cadastro" className="btn-seta mt-3 w-full justify-between">
+            Criar minha conta grátis
+            <span className="btn-seta-icone">
+              <ArrowRight className="h-5 w-5" aria-hidden />
+            </span>
           </Link>
         </div>
-      </div>
-    </main>
+    </TelaEntrada>
   );
 }

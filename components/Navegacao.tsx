@@ -23,15 +23,15 @@ export function Navegacao({ nome, email }: { nome: string; email: string }) {
   return (
     <>
       {/* Desktop */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-surface-high bg-surface-low p-5 lg:flex">
-        <Logo />
+      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col bg-primary-darker p-6 text-white lg:flex">
+        <Logo claro />
         <nav className="mt-10 space-y-2" aria-label="Principal">
           {visiveis.map(({ href, rotulo, icone: Icone }) => (
             <Link
               key={href}
               href={href}
-              className={`flex min-h-[48px] items-center gap-3 rounded-md px-4 text-base font-semibold transition-colors ${
-                ativo(pathname, href) ? 'bg-primary text-white' : 'text-on-surface-variant hover:bg-surface-high'
+              className={`flex min-h-[52px] items-center gap-3 rounded-full px-5 text-base font-semibold transition-colors ${
+                ativo(pathname, href) ? 'bg-primary-light text-primary-darker' : 'text-white/75 hover:bg-white/10 hover:text-white'
               }`}
             >
               <Icone className="h-5 w-5" aria-hidden />
@@ -39,17 +39,17 @@ export function Navegacao({ nome, email }: { nome: string; email: string }) {
             </Link>
           ))}
         </nav>
-        <div className="mt-auto space-y-3 border-t border-surface-high pt-5">
-          <Link href="/medicamentos/novo" className="btn-primario w-full whitespace-nowrap px-3">
+        <div className="mt-auto space-y-4 border-t border-white/15 pt-5">
+          <Link href="/medicamentos/novo" className="btn w-full whitespace-nowrap bg-white px-3 text-primary-darker hover:bg-primary-light">
             <Plus className="h-5 w-5" aria-hidden /> Novo medicamento
           </Link>
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{nome}</p>
-              <p className="truncate text-sm text-on-surface-variant">{email}</p>
+              <p className="truncate text-sm font-semibold text-white">{nome}</p>
+              <p className="truncate text-sm text-white/60">{email}</p>
             </div>
             <form action={sair}>
-              <button type="submit" className="flex h-11 w-11 items-center justify-center rounded-md text-on-surface-variant hover:bg-surface-high" aria-label="Sair">
+              <button type="submit" className="flex h-11 w-11 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white" aria-label="Sair">
                 <LogOut className="h-5 w-5" aria-hidden />
               </button>
             </form>
@@ -58,31 +58,35 @@ export function Navegacao({ nome, email }: { nome: string; email: string }) {
       </aside>
 
       {/* Mobile: topo */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-surface-high bg-surface-low/95 px-4 py-3 backdrop-blur lg:hidden">
-        <Logo />
+      <header className="sticky top-0 z-20 flex items-center justify-between bg-primary-darker px-4 py-3 lg:hidden">
+        <Logo claro />
         <form action={sair}>
-          <button type="submit" className="flex min-h-[44px] items-center gap-2 rounded-md px-3 text-sm font-semibold text-on-surface-variant hover:bg-surface-high">
+          <button type="submit" className="flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm font-semibold text-white/80 hover:bg-white/10">
             <LogOut className="h-5 w-5" aria-hidden /> Sair
           </button>
         </form>
       </header>
 
       {/* Mobile: barra inferior */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-surface-high bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Principal">
+      <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-[#ece4d4] bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Principal">
         {visiveis.map(({ href, rotulo, icone: Icone }) => (
           <Link
             key={href}
             href={href}
-            className={`flex min-h-[64px] flex-1 flex-col items-center justify-center gap-1 text-sm font-semibold ${
-              ativo(pathname, href) ? 'text-primary-dark' : 'text-on-surface-variant'
+            className={`group flex min-h-[68px] flex-1 flex-col items-center justify-center gap-1 text-sm font-semibold ${
+              ativo(pathname, href) ? 'text-primary-darker' : 'text-on-surface-variant'
             }`}
           >
-            <Icone className="h-6 w-6" aria-hidden />
+            <span className={`flex h-8 w-14 items-center justify-center rounded-full ${ativo(pathname, href) ? 'bg-primary-light' : ''}`}>
+              <Icone className="h-6 w-6" aria-hidden />
+            </span>
             {rotulo}
           </Link>
         ))}
-        <Link href="/medicamentos/novo" className="flex min-h-[64px] flex-1 flex-col items-center justify-center gap-1 text-sm font-semibold text-on-surface-variant">
-          <Plus className="h-6 w-6" aria-hidden />
+        <Link href="/medicamentos/novo" className="flex min-h-[68px] flex-1 flex-col items-center justify-center gap-1 text-sm font-semibold text-primary-darker">
+          <span className="flex h-8 w-14 items-center justify-center rounded-full bg-primary-dark text-white">
+            <Plus className="h-6 w-6" aria-hidden />
+          </span>
           Novo
         </Link>
       </nav>

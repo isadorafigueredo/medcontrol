@@ -6,20 +6,16 @@ import { useFormState } from 'react-dom';
 import { AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import { cadastrar } from './actions';
 import { BotaoEnviar } from '@/components/BotaoEnviar';
-import { Logo } from '@/components/Logo';
+import { TelaEntrada } from '@/components/TelaEntrada';
 
 export default function CadastroPage() {
   const [estado, acao] = useFormState(cadastrar, undefined);
   const [verSenha, setVerSenha] = useState(false);
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <Logo />
-        </div>
-        <div className="cartao p-6 sm:p-8">
-          <h1 className="text-2xl font-bold">Criar conta</h1>
+    <TelaEntrada>
+        <div className="cartao p-6 sm:p-9">
+          <h2 className="text-3xl font-bold text-primary-darker">Criar conta</h2>
           <p className="mt-1 text-base text-on-surface-variant">
             Cadastre seus medicamentos e receba avisos antes que acabem. É grátis.
           </p>
@@ -76,7 +72,7 @@ export default function CadastroPage() {
                 className="campo"
               />
             </div>
-            <BotaoEnviar className="btn-primario w-full" pendente="Criando conta...">Criar conta</BotaoEnviar>
+            <BotaoEnviar className="btn-primario w-full min-h-[54px] text-lg" pendente="Criando conta...">Criar conta</BotaoEnviar>
           </form>
         </div>
         <p className="mt-6 text-center text-base text-on-surface-variant">
@@ -85,7 +81,6 @@ export default function CadastroPage() {
             Entrar
           </Link>
         </p>
-      </div>
-    </main>
+    </TelaEntrada>
   );
 }

@@ -5,32 +5,55 @@
 @layer base {
   body {
     @apply bg-surface text-on-surface antialiased;
+    background-image: radial-gradient(1200px 600px at 100% -10%, #ebe1cf 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, #efe7d8 0%, transparent 60%);
+    background-attachment: fixed;
+  }
+  h1,
+  h2 {
+    letter-spacing: -0.02em;
   }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-md px-5 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:opacity-60;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 text-base font-semibold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:opacity-60;
   }
   .btn-primario {
-    @apply btn bg-primary-dark text-white hover:bg-primary;
+    @apply btn bg-primary-dark text-white shadow-[0_6px_16px_rgba(62,90,30,0.25)] hover:bg-primary-darker;
   }
   .btn-secundario {
-    @apply btn border border-outline bg-white text-on-surface hover:bg-surface-low;
+    @apply btn border border-primary-dark/25 bg-white text-primary-dark hover:border-primary-dark/50 hover:bg-primary-soft;
   }
   .btn-neutro {
-    @apply btn bg-surface-high text-on-surface hover:bg-surface-highest;
+    @apply btn bg-surface-container text-on-surface hover:bg-surface-high;
   }
   .btn-perigo {
     @apply btn bg-status-vermelho text-white hover:bg-status-critico;
   }
+  /* Botão de destaque: pílula com seta em círculo, como nas artes de referência */
+  .btn-seta {
+    @apply inline-flex min-h-[56px] items-center gap-4 rounded-full bg-primary-dark py-1.5 pl-7 pr-1.5 text-base font-semibold text-white shadow-[0_8px_20px_rgba(62,90,30,0.3)] transition-all hover:bg-primary-darker focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:opacity-60;
+  }
+  .btn-seta-icone {
+    @apply flex h-11 w-11 items-center justify-center rounded-full bg-primary text-white;
+  }
   .campo {
-    @apply block min-h-[52px] w-full rounded-md border border-outline-variant bg-surface px-4 text-base text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30;
+    @apply block min-h-[52px] w-full rounded-md border border-outline-variant bg-surface-low px-4 text-base text-on-surface placeholder:text-outline focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/25;
   }
   .rotulo {
     @apply mb-2 block text-sm font-semibold text-on-surface;
   }
   .cartao {
-    @apply rounded-lg bg-white shadow-raised;
+    @apply rounded-xl border border-[#ece4d4] bg-white shadow-raised;
+  }
+  .destaque {
+    @apply text-primary;
+  }
+  .selo {
+    @apply flex flex-col items-center gap-1.5 text-center;
+  }
+  .selo-circulo {
+    @apply flex h-16 w-16 items-center justify-center rounded-full bg-primary-dark text-lg font-bold text-white ring-4 ring-primary-soft;
   }
 }

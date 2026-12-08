@@ -94,7 +94,7 @@ export default async function LembretesPage() {
     <>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold sm:text-4xl">Configuração de lembretes</h1>
+          <h1 className="text-3xl font-bold text-primary-darker sm:text-4xl">Configuração de lembretes</h1>
           <p className="mt-1 text-base text-on-surface-variant">Gerencie os alertas automáticos de estoque e de receitas.</p>
         </div>
         <a href="#novo-lembrete" className="btn-primario">
@@ -120,7 +120,7 @@ export default async function LembretesPage() {
       <section className="cartao mt-5 p-5 sm:p-7">
         <div className="flex items-center justify-between gap-3 border-b border-surface-high pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-md bg-surface-high"><Archive className="h-5 w-5" aria-hidden /></div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary-dark"><Archive className="h-5 w-5" aria-hidden /></div>
             <h2 className="text-xl font-semibold">Lembretes de estoque</h2>
           </div>
           <span className="rounded-full bg-surface-high px-3 py-1 text-sm font-semibold">Automático</span>
@@ -131,7 +131,7 @@ export default async function LembretesPage() {
       <section className="cartao mt-5 p-5 sm:p-7">
         <div className="flex items-center justify-between gap-3 border-b border-surface-high pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-md bg-surface-high"><FileText className="h-5 w-5" aria-hidden /></div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary-dark"><FileText className="h-5 w-5" aria-hidden /></div>
             <h2 className="text-xl font-semibold">Receita</h2>
           </div>
           <span className="rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary-dark">Validade</span>

@@ -50,7 +50,7 @@ export default async function PessoasPage() {
     <>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold sm:text-4xl">Pessoas</h1>
+          <h1 className="text-3xl font-bold text-primary-darker sm:text-4xl">Pessoas</h1>
           <p className="mt-1 text-base text-on-surface-variant">
             Quem acompanha você vê seus medicamentos e recebe os lembretes por e-mail, mas não consegue alterar nada.
           </p>
@@ -64,7 +64,7 @@ export default async function PessoasPage() {
 
       <section className="cartao mt-6 p-5 sm:p-7">
         <div className="flex items-center gap-3 border-b border-surface-high pb-4">
-          <div className="flex h-11 w-11 items-center justify-center rounded-md bg-surface-high"><Users className="h-5 w-5" aria-hidden /></div>
+          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary-dark"><Users className="h-5 w-5" aria-hidden /></div>
           <h2 className="text-xl font-semibold">Quem acompanha você</h2>
         </div>
         <ListaPessoas
@@ -79,7 +79,7 @@ export default async function PessoasPage() {
       {acompanho.length > 0 && (
         <section className="cartao mt-5 p-5 sm:p-7">
           <div className="flex items-center gap-3 border-b border-surface-high pb-4">
-            <div className="flex h-11 w-11 items-center justify-center rounded-md bg-surface-high"><Eye className="h-5 w-5" aria-hidden /></div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary-dark"><Eye className="h-5 w-5" aria-hidden /></div>
             <h2 className="text-xl font-semibold">Você acompanha</h2>
           </div>
           <ListaPessoas

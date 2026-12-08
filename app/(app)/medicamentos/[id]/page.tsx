@@ -58,14 +58,14 @@ export default async function DetalhesPage({
         </p>
       )}
 
-      <section className={`cartao mt-2 border-l-4 p-5 sm:p-7 ${info.borda}`}>
+      <section className="cartao mt-2 p-5 sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-          <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-md ${info.icone}`}>
+          <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${info.icone}`}>
             <Pill className="h-7 w-7" aria-hidden />
           </div>
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-bold">
+              <h1 className="text-3xl font-bold text-primary-darker">
                 {med.nome}
                 {med.dosagem && <span className="ml-2 text-on-surface-variant">{med.dosagem}</span>}
               </h1>
