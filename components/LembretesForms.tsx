@@ -31,7 +31,7 @@ export function NovoLembreteForm({ medicamentos }: { medicamentos: { id: string;
   }, [estado]);
 
   return (
-    <form ref={ref} action={acao} id="novo-lembrete" className="cartao mt-5 grid gap-4 p-5 sm:grid-cols-3 sm:p-7">
+    <form ref={ref} action={acao} id="novo-lembrete" className="cartao mt-5 grid gap-4 p-5 sm:grid-cols-3 sm:items-end sm:p-7">
       <h2 className="text-xl font-semibold sm:col-span-3">Adicionar lembrete</h2>
       <div>
         <label htmlFor="tipo" className="rotulo">Tipo</label>
