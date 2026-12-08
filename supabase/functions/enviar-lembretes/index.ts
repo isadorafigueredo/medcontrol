@@ -94,6 +94,7 @@ Deno.serve(async (req) => {
     return new Response('Não autorizado', { status: 401 });
   }
   const hoje = hojeSaoPaulo();
+  const corpo = await req.json().catch(() => ({}));
 
   const [{ data: meds, error: e1 }, { data: configs, error: e2 }, { data: admins, error: e3 }] =
     await Promise.all([
@@ -109,6 +110,16 @@ Deno.serve(async (req) => {
   const idsAdmin = new Set((admins ?? []).map((a) => a.id));
   const { data: lista } = await supabase.auth.admin.listUsers({ perPage: 200 });
   const emails = (lista?.users ?? []).filter((u) => idsAdmin.has(u.id) && u.email).map((u) => u.email!);
+
+  // Modo de teste: só confirma que o envio de e-mail funciona
+  if (corpo?.teste === true) {
+    const ok = await enviarEmail(
+      emails,
+      '✅ Teste do MedControl',
+      'Os lembretes por e-mail estão funcionando. A partir de agora você recebe aqui os avisos de estoque e de receita.',
+    );
+    return Response.json({ teste: true, ok, destinatarios: emails.length });
+  }
 
   // Data da última entrada de estoque, para não repetir o aviso de estoque zerado todo dia
   const { data: entradas } = await supabase
