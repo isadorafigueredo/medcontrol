@@ -1,0 +1,30 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { getSessao } from '@/lib/auth';
+import type { FormState } from '@/types';
+
+export async function salvarNome(_prev: FormState, formData: FormData): Promise<FormState> {
+  const nome = String(formData.get('nome') ?? '').trim();
+  if (!nome) return { erro: 'Informe o seu nome.' };
+  if (nome.length > 80) return { erro: 'Nome muito longo.' };
+  const { supabase, user } = await getSessao();
+  const { error } = await supabase.from('profiles').update({ nome }).eq('id', user.id);
+  if (error) return { erro: 'Não foi possível salvar. Tente novamente.' };
+  revalidatePath('/', 'layout');
+  return { ok: 'Nome atualizado.' };
+}
+
+export async function trocarSenha(_prev: FormState, formData: FormData): Promise<FormState> {
+  const senha = String(formData.get('senha') ?? '');
+  const confirmar = String(formData.get('confirmar') ?? '');
+  if (senha.length < 6) return { erro: 'A nova senha precisa ter pelo menos 6 caracteres.' };
+  if (senha !== confirmar) return { erro: 'As senhas não são iguais.' };
+  const { supabase } = await getSessao();
+  const { error } = await supabase.auth.updateUser({ password: senha });
+  if (error) {
+    const igual = /different|same/i.test(error.message);
+    return { erro: igual ? 'A nova senha precisa ser diferente da atual.' : 'Não foi possível trocar a senha. Tente novamente.' };
+  }
+  return { ok: 'Senha trocada. Use a nova senha no próximo acesso.' };
+}

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, BellRing, Plus, LogOut, Users } from 'lucide-react';
+import { LayoutDashboard, BellRing, Plus, LogOut, Users, UserRound } from 'lucide-react';
 import { Logo } from './Logo';
 import { sair } from '@/app/login/actions';
 
@@ -10,6 +10,7 @@ const itens = [
   { href: '/', rotulo: 'Painel', icone: LayoutDashboard },
   { href: '/lembretes', rotulo: 'Lembretes', icone: BellRing },
   { href: '/usuarios', rotulo: 'Pessoas', icone: Users },
+  { href: '/perfil', rotulo: 'Perfil', icone: UserRound },
 ];
 
 function ativo(pathname: string, href: string) {
@@ -44,10 +45,10 @@ export function Navegacao({ nome, email }: { nome: string; email: string }) {
             <Plus className="h-5 w-5" aria-hidden /> Novo medicamento
           </Link>
           <div className="flex items-center justify-between gap-2 px-1">
-            <div className="min-w-0">
+            <Link href="/perfil" className="min-w-0 rounded-md px-2 py-1 hover:bg-white/10" title="Meu perfil">
               <p className="truncate text-sm font-semibold text-white">{nome}</p>
               <p className="truncate text-sm text-white/60">{email}</p>
-            </div>
+            </Link>
             <form action={sair}>
               <button type="submit" className="flex h-11 w-11 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white" aria-label="Sair">
                 <LogOut className="h-5 w-5" aria-hidden />
@@ -73,7 +74,7 @@ export function Navegacao({ nome, email }: { nome: string; email: string }) {
           <Link
             key={href}
             href={href}
-            className={`group flex min-h-[68px] flex-1 flex-col items-center justify-center gap-1 text-sm font-semibold ${
+            className={`group flex min-h-[68px] flex-1 flex-col items-center justify-center gap-1 text-[13px] font-semibold ${
               ativo(pathname, href) ? 'text-primary-darker' : 'text-on-surface-variant'
             }`}
           >
@@ -83,7 +84,7 @@ export function Navegacao({ nome, email }: { nome: string; email: string }) {
             {rotulo}
           </Link>
         ))}
-        <Link href="/medicamentos/novo" className="flex min-h-[68px] flex-1 flex-col items-center justify-center gap-1 text-sm font-semibold text-primary-darker">
+        <Link href="/medicamentos/novo" className="flex min-h-[68px] flex-1 flex-col items-center justify-center gap-1 text-[13px] font-semibold text-primary-darker">
           <span className="flex h-8 w-14 items-center justify-center rounded-full bg-primary-dark text-white">
             <Plus className="h-6 w-6" aria-hidden />
           </span>
