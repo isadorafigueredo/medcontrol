@@ -1,4 +1,4 @@
-// Edge Function: verifica lembretes do dia e envia e-mail ao(s) admin(s) via Resend.
+// Edge Function: verifica lembretes do dia e envia e-mail a todas as pessoas com conta, via Resend.
 // Chamada diariamente pelo pg_cron com o cabeçalho x-cron-secret.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
@@ -54,11 +54,18 @@ function html(assunto: string, mensagem: string): string {
   <h2 style="color:#005c55;margin-bottom:8px">${escapar(assunto)}</h2>
   <p style="font-size:17px;line-height:1.5">${escapar(mensagem)}</p>
   <p style="margin-top:24px"><a href="${SITE}" style="background:#005c55;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Abrir o MedControl</a></p>
-  <p style="font-size:13px;color:#6e7977;margin-top:24px">Você recebe este aviso porque é administrador do MedControl.</p>
+  <p style="font-size:13px;color:#6e7977;margin-top:24px">Você recebe este aviso porque tem acesso ao MedControl.</p>
 </div>`;
 }
 
 async function enviarEmail(para: string[], assunto: string, mensagem: string): Promise<boolean> {
+  if (para.length === 0) return false;
+  // Um e-mail separado por pessoa: ninguém vê o endereço dos outros
+  const resultados = await Promise.all(para.map((email) => enviarUm(email, assunto, mensagem)));
+  return resultados.some(Boolean);
+}
+
+async function enviarUm(para: string, assunto: string, mensagem: string): Promise<boolean> {
   const chave = Deno.env.get('RESEND_API_KEY');
   if (!chave) {
     console.error('RESEND_API_KEY não configurada');
@@ -69,13 +76,13 @@ async function enviarEmail(para: string[], assunto: string, mensagem: string): P
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${chave}` },
     body: JSON.stringify({
       from: Deno.env.get('EMAIL_REMETENTE') ?? 'MedControl <onboarding@resend.dev>',
-      to: para,
+      to: [para],
       subject: assunto,
       text: `${mensagem}\n\n${SITE}`,
       html: html(assunto, mensagem),
     }),
   });
-  if (!resp.ok) console.error('Falha no e-mail', resp.status, await resp.text());
+  if (!resp.ok) console.error('Falha no e-mail para', para, resp.status, await resp.text());
   return resp.ok;
 }
 
@@ -96,20 +103,17 @@ Deno.serve(async (req) => {
   const hoje = hojeSaoPaulo();
   const corpo = await req.json().catch(() => ({}));
 
-  const [{ data: meds, error: e1 }, { data: configs, error: e2 }, { data: admins, error: e3 }] =
-    await Promise.all([
-      supabase.from('medicamentos_status').select('*').eq('ativo', true),
-      supabase.from('lembretes_config').select('*').eq('ativo', true),
-      supabase.from('profiles').select('id').eq('papel', 'admin'),
-    ]);
-  if (e1 || e2 || e3) {
-    return Response.json({ erro: (e1 ?? e2 ?? e3)!.message }, { status: 500 });
+  const [{ data: meds, error: e1 }, { data: configs, error: e2 }] = await Promise.all([
+    supabase.from('medicamentos_status').select('*').eq('ativo', true),
+    supabase.from('lembretes_config').select('*').eq('ativo', true),
+  ]);
+  if (e1 || e2) {
+    return Response.json({ erro: (e1 ?? e2)!.message }, { status: 500 });
   }
 
-  // E-mails dos administradores (familiares nunca recebem)
-  const idsAdmin = new Set((admins ?? []).map((a) => a.id));
+  // Todas as pessoas com conta no MedControl recebem os lembretes
   const { data: lista } = await supabase.auth.admin.listUsers({ perPage: 200 });
-  const emails = (lista?.users ?? []).filter((u) => idsAdmin.has(u.id) && u.email).map((u) => u.email!);
+  const emails = (lista?.users ?? []).filter((u) => u.email).map((u) => u.email!);
 
   // Modo de teste: só confirma que o envio de e-mail funciona
   if (corpo?.teste === true) {
@@ -201,7 +205,7 @@ Deno.serve(async (req) => {
       continue;
     }
 
-    if (emails.length === 0) console.error('Nenhum admin com e-mail');
+    if (emails.length === 0) console.error('Nenhuma pessoa com e-mail');
     const ok = emails.length > 0 && (await enviarEmail(emails, l.assunto, l.mensagem));
 
     await supabase.from('lembretes_enviados').upsert(

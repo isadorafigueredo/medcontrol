@@ -14,7 +14,7 @@ export default async function UsuariosPage() {
         <div>
           <h1 className="text-3xl font-bold sm:text-4xl">Pessoas com acesso</h1>
           <p className="mt-1 text-base text-on-surface-variant">
-            Familiares veem seus medicamentos, mas não conseguem alterar nada.
+            Familiares veem seus medicamentos e recebem os lembretes por e-mail, mas não conseguem alterar nada.
           </p>
         </div>
         <a href="#nova-pessoa" className="btn-primario">

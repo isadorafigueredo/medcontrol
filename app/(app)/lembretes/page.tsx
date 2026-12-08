@@ -82,7 +82,7 @@ function ListaLembretes({
 }
 
 export default async function LembretesPage() {
-  const { supabase, user } = await exigirAdmin();
+  const { supabase } = await exigirAdmin();
   const [{ data: configs }, { data: meds }] = await Promise.all([
     supabase.from('lembretes_config').select('*').order('dias_antes', { ascending: false }),
     supabase.from('medicamentos').select('id, nome').eq('ativo', true).order('nome'),
@@ -108,11 +108,10 @@ export default async function LembretesPage() {
             <Mail className="h-5 w-5" aria-hidden />
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold">Os lembretes chegam no seu e-mail.</h2>
-            <p className="mt-1 break-all text-lg font-semibold text-primary-dark">{user.email}</p>
-            <p className="mt-1 text-base text-on-surface-variant">
-              A verificação roda todo dia às 6h. Familiares não recebem lembretes. Se não encontrar os e-mails, olhe
-              também a caixa de spam.
+            <h2 className="text-lg font-semibold">Os lembretes chegam por e-mail para todas as pessoas com acesso.</h2>
+                        <p className="mt-1 text-base text-on-surface-variant">
+              Você e todos os familiares cadastrados em <strong>Pessoas</strong> recebem os avisos. A verificação roda
+              todo dia às 6h. Se não encontrar os e-mails, olhe também a caixa de spam.
             </p>
           </div>
         </div>
