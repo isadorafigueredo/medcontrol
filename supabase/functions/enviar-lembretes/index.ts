@@ -49,35 +49,23 @@ function escapar(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 }
 
-type Pessoa = { email: string; nome: string };
-
-function saudacao(nome: string): string {
-  const primeiro = nome.trim().split(/\s+/)[0];
-  return primeiro ? `Olá, ${primeiro}!` : 'Olá!';
-}
-
-function texto(nome: string, mensagem: string): string {
-  return `${saudacao(nome)}\n\n${mensagem}\n\nPara ver todos os detalhes, acesse: ${SITE}\n\nUm abraço,\nMedControl`;
-}
-
-function html(nome: string, mensagem: string): string {
-  return `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#191c1e;font-size:16px;line-height:1.6">
-  <p>${escapar(saudacao(nome))}</p>
-  <p>${escapar(mensagem)}</p>
-  <p>Para ver todos os detalhes, <a href="${SITE}" style="color:#005c55;font-weight:bold">acesse o MedControl</a>.</p>
-  <p>Um abraço,<br>MedControl</p>
-  <p style="font-size:13px;color:#6e7977;margin-top:28px">Você recebe este aviso porque tem acesso ao MedControl.</p>
+function html(assunto: string, mensagem: string): string {
+  return `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#191c1e">
+  <h2 style="color:#005c55;margin-bottom:8px">${escapar(assunto)}</h2>
+  <p style="font-size:17px;line-height:1.5">${escapar(mensagem)}</p>
+  <p style="margin-top:24px"><a href="${SITE}" style="background:#005c55;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Abrir o MedControl</a></p>
+  <p style="font-size:13px;color:#6e7977;margin-top:24px">Você recebe este aviso porque tem acesso ao MedControl.</p>
 </div>`;
 }
 
-async function enviarEmail(para: Pessoa[], assunto: string, mensagem: string): Promise<boolean> {
+async function enviarEmail(para: string[], assunto: string, mensagem: string): Promise<boolean> {
   if (para.length === 0) return false;
   // Um e-mail separado por pessoa: ninguém vê o endereço dos outros
-  const resultados = await Promise.all(para.map((p) => enviarUm(p, assunto, mensagem)));
+  const resultados = await Promise.all(para.map((email) => enviarUm(email, assunto, mensagem)));
   return resultados.some(Boolean);
 }
 
-async function enviarUm(para: Pessoa, assunto: string, mensagem: string): Promise<boolean> {
+async function enviarUm(para: string, assunto: string, mensagem: string): Promise<boolean> {
   const chave = Deno.env.get('RESEND_API_KEY');
   if (!chave) {
     console.error('RESEND_API_KEY não configurada');
@@ -88,13 +76,13 @@ async function enviarUm(para: Pessoa, assunto: string, mensagem: string): Promis
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${chave}` },
     body: JSON.stringify({
       from: Deno.env.get('EMAIL_REMETENTE') ?? 'MedControl <onboarding@resend.dev>',
-      to: [para.email],
+      to: [para],
       subject: assunto,
-      text: texto(para.nome, mensagem),
-      html: html(para.nome, mensagem),
+      text: `${mensagem}\n\n${SITE}`,
+      html: html(assunto, mensagem),
     }),
   });
-  if (!resp.ok) console.error('Falha no e-mail para', para.email, resp.status, await resp.text());
+  if (!resp.ok) console.error('Falha no e-mail para', para, resp.status, await resp.text());
   return resp.ok;
 }
 
@@ -123,22 +111,16 @@ Deno.serve(async (req) => {
     return Response.json({ erro: (e1 ?? e2)!.message }, { status: 500 });
   }
 
-  // Todas as pessoas com conta no MedControl recebem os lembretes, com o próprio nome
-  const [{ data: lista }, { data: perfis }] = await Promise.all([
-    supabase.auth.admin.listUsers({ perPage: 200 }),
-    supabase.from('profiles').select('id, nome'),
-  ]);
-  const nomes = new Map((perfis ?? []).map((p) => [p.id, p.nome as string]));
-  const emails: Pessoa[] = (lista?.users ?? [])
-    .filter((u) => u.email)
-    .map((u) => ({ email: u.email!, nome: nomes.get(u.id) ?? '' }));
+  // Todas as pessoas com conta no MedControl recebem os lembretes
+  const { data: lista } = await supabase.auth.admin.listUsers({ perPage: 200 });
+  const emails = (lista?.users ?? []).filter((u) => u.email).map((u) => u.email!);
 
   // Modo de teste: só confirma que o envio de e-mail funciona
   if (corpo?.teste === true) {
     const ok = await enviarEmail(
       emails,
-      'Teste do MedControl',
-      'Este é só um teste: os lembretes por e-mail estão funcionando. A partir de agora você recebe aqui os avisos quando algum medicamento estiver acabando ou quando uma receita estiver perto de vencer.',
+      '✅ Teste do MedControl',
+      'Os lembretes por e-mail estão funcionando. A partir de agora você recebe aqui os avisos de estoque e de receita.',
     );
     return Response.json({ teste: true, ok, destinatarios: emails.length });
   }
@@ -169,8 +151,8 @@ Deno.serve(async (req) => {
         tipo: 'estoque_zerado',
         dias_antes: 0,
         referencia: ultimaEntrada.get(med.id) ?? hoje,
-        assunto: `O estoque de ${nome} acabou`,
-        mensagem: `O estoque de ${nome} acabou. Vale providenciar a reposição o quanto antes para não interromper o tratamento.`,
+        assunto: `🚨 ${nome}: estoque acabou`,
+        mensagem: `O estoque de ${nome} acabou. Faça a reposição o quanto antes.`,
       });
     }
 
@@ -182,11 +164,10 @@ Deno.serve(async (req) => {
           tipo: 'estoque',
           dias_antes: c.dias_antes,
           referencia: med.data_prevista_termino,
-          assunto: `${nome} acaba em ${c.dias_antes === 1 ? '1 dia' : `${c.dias_antes} dias`}`,
+          assunto: `💊 ${nome} acaba em ${c.dias_antes} dia(s)`,
           mensagem:
-            `Passando para avisar que ${nome} acaba em ${c.dias_antes === 1 ? '1 dia' : `${c.dias_antes} dias`}, ` +
-            `por volta de ${dataBR(med.data_prevista_termino)}. Ainda restam ${med.estoque_comprimidos} comprimido(s). ` +
-            `Que tal já programar a compra?`,
+            `${nome} acaba em ${c.dias_antes} dia(s), com previsão de término em ` +
+            `${dataBR(med.data_prevista_termino)}. Restam ${med.estoque_comprimidos} comprimido(s).`,
         });
       }
       if (c.tipo === 'receita' && med.validade_receita && diasEntre(hoje, med.validade_receita) === c.dias_antes) {
@@ -196,10 +177,10 @@ Deno.serve(async (req) => {
           tipo: 'receita',
           dias_antes: c.dias_antes,
           referencia: med.validade_receita,
-          assunto: `A receita de ${nome} vence em ${c.dias_antes === 1 ? '1 dia' : `${c.dias_antes} dias`}`,
+          assunto: `📄 Receita de ${nome} vence em ${c.dias_antes} dia(s)`,
           mensagem:
-            `A receita de ${nome} vence em ${dataBR(med.validade_receita)}. ` +
-            `Lembre de marcar a consulta para renovar ou de comprar o medicamento antes dessa data.`,
+            `A receita de ${nome} vence em ${c.dias_antes} dia(s) (${dataBR(med.validade_receita)}). ` +
+            `Renove a receita ou compre o medicamento.`,
         });
       }
     }
