@@ -92,12 +92,12 @@ export default async function LembretesPage() {
 
   return (
     <>
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
         <div>
           <h1 className="text-3xl font-bold text-primary-darker sm:text-4xl">Configuração de lembretes</h1>
           <p className="mt-1 text-base text-on-surface-variant">Gerencie os alertas automáticos de estoque e de receitas.</p>
         </div>
-        <a href="#novo-lembrete" className="btn-primario">
+        <a href="#novo-lembrete" className="btn-primario shrink-0 self-start whitespace-nowrap sm:self-center">
           <Plus className="h-5 w-5" aria-hidden /> Adicionar lembrete
         </a>
       </header>

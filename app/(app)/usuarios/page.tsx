@@ -48,14 +48,14 @@ export default async function PessoasPage() {
 
   return (
     <>
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
         <div>
           <h1 className="text-3xl font-bold text-primary-darker sm:text-4xl">Pessoas</h1>
           <p className="mt-1 text-base text-on-surface-variant">
             Quem acompanha você vê seus medicamentos e recebe os lembretes por e-mail, mas não consegue alterar nada.
           </p>
         </div>
-        <a href="#nova-pessoa" className="btn-primario">
+        <a href="#nova-pessoa" className="btn-primario shrink-0 self-start whitespace-nowrap sm:self-center">
           <UserPlus className="h-5 w-5" aria-hidden /> Adicionar pessoa
         </a>
       </header>
