@@ -21,7 +21,7 @@ export function TelaEntrada({ children }: { children: React.ReactNode }) {
         <div className="mx-auto w-full max-w-lg lg:mx-0">
           <Logo />
           <h1 className="mt-8 text-[2.1rem] font-bold leading-[1.05] text-primary-darker sm:mt-10 sm:text-5xl lg:mt-16 lg:text-6xl">
-            Seus remédios, <span className="destaque">sempre em dia.</span>
+            Seus remédios <span className="destaque">sempre em dia.</span>
           </h1>
           <p className="mt-5 hidden max-w-md text-lg text-on-surface-variant sm:block">
             Saiba quantos comprimidos restam, quando cada medicamento acaba e receba um aviso antes de faltar.
