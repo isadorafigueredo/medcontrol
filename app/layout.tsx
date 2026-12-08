@@ -7,12 +7,16 @@ const lexend = Lexend({ subsets: ['latin'], variable: '--font-lexend' });
 export const metadata: Metadata = {
   title: 'MedControl',
   description: 'Gerenciador pessoal de medicamentos',
+  applicationName: 'MedControl',
+  appleWebApp: { capable: true, title: 'MedControl', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#3e5a1e',
+  themeColor: '#2b3f14',
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
