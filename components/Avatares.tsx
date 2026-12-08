@@ -79,8 +79,11 @@ export const AVATARES: Arte[] = [
     fundo: '#fbe3dd',
     desenho: (
       <g>
-        <path d="M32 48S14 37 14 25a9 9 0 0 1 18-2 9 9 0 0 1 18 2c0 12-18 23-18 23z" fill="#c63b2b" />
-        <path d="M18 31h8l3-5 4 9 3-4h10" stroke="#fbe3dd" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <path
+          d="M32 47C21 40 14 33.5 14 26.5 14 21.5 18 18 22.5 18c4 0 7.5 2.5 9.5 6 2-3.5 5.5-6 9.5-6 4.5 0 8.5 3.5 8.5 8.5 0 7-7 13.5-18 20.5z"
+          fill="#c63b2b"
+        />
+        <path d="M19 31h7l3-5 4 9 3-4h9" stroke="#fbe3dd" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
       </g>
     ),
   },
@@ -106,12 +109,34 @@ export const AVATARES: Arte[] = [
     fundo: '#e6dccb',
     desenho: (
       <g>
-        <path d="M17 24l3-12 9 8zM47 24l-3-12-9 8z" fill="#4f5745" />
-        <circle cx="32" cy="34" r="16" fill="#4f5745" />
+        <path d="M19 28l2-16 10 8zM45 28l-2-16-10 8z" fill="#4f5745" />
+        <path d="M22.5 22l.8-6.5 4.2 3.4zM41.5 22l-.8-6.5-4.2 3.4z" fill="#d9a5a0" />
+        <circle cx="32" cy="34" r="15" fill="#4f5745" />
         <circle cx="26" cy="31" r="2.5" fill="#cfe0a8" />
         <circle cx="38" cy="31" r="2.5" fill="#cfe0a8" />
         <path d="M30 37h4l-2 2.5z" fill="#fbe3dd" />
         <path d="M18 37h7M18 41l7-2M46 37h-7M46 41l-7-2" stroke="#e6dccb" strokeWidth="1.3" strokeLinecap="round" />
+      </g>
+    ),
+  },
+  {
+    id: 'cachorro',
+    nome: 'Cachorrinho',
+    fundo: '#cfe0a8',
+    desenho: (
+      <g>
+        <ellipse cx="18.5" cy="30" rx="6" ry="12" fill="#6b4420" transform="rotate(18 18.5 30)" />
+        <ellipse cx="45.5" cy="30" rx="6" ry="12" fill="#6b4420" transform="rotate(-18 45.5 30)" />
+        <circle cx="32" cy="33" r="14" fill="#c08a52" />
+        <ellipse cx="38" cy="28" rx="5" ry="4.5" fill="#a26f3c" />
+        <circle cx="26.5" cy="29" r="2.2" fill="#2b3f14" />
+        <circle cx="37.5" cy="29" r="2.2" fill="#2b3f14" />
+        <circle cx="27.2" cy="28.3" r="0.7" fill="#fff" />
+        <circle cx="38.2" cy="28.3" r="0.7" fill="#fff" />
+        <ellipse cx="32" cy="38.5" rx="8" ry="6" fill="#f3e6d4" />
+        <ellipse cx="32" cy="35.8" rx="3.2" ry="2.3" fill="#2b3f14" />
+        <path d="M32 38v2.2M28.8 40.5c1.6 1.6 4.8 1.6 6.4 0" stroke="#2b3f14" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+        <path d="M30.6 41.5h2.8v2.2a1.4 1.4 0 0 1-2.8 0z" fill="#c63b2b" />
       </g>
     ),
   },
@@ -164,9 +189,9 @@ export const AVATARES: Arte[] = [
     fundo: '#cfe0a8',
     desenho: (
       <g>
-        <path d="M6 30c5-5 10-5 15 0s10 5 15 0 10-5 15 0 8 4 8 4v8H6z" fill="#557a2b" />
-        <path d="M6 40c5-5 10-5 15 0s10 5 15 0 10-5 15 0 8 4 8 4v20H6z" fill="#3e5a1e" />
-        <circle cx="22" cy="18" r="5" fill="#f6f1e7" />
+        <circle cx="22" cy="19" r="5" fill="#f6f1e7" />
+        <path d="M.3 36C7 29 14 29 21 34s13 5 20 0 14-5 22.7 2A32 32 0 0 1 .3 36z" fill="#557a2b" />
+        <path d="M2.4 44C9 38 15 38 21 43s13 5 20 0 13-5 20.6 1A32 32 0 0 1 2.4 44z" fill="#3e5a1e" />
       </g>
     ),
   },
@@ -183,15 +208,8 @@ export function DesenhoAvatar({ id, className = '' }: { id: string; className?: 
   if (!arte) return null;
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden focusable="false">
-      <defs>
-        <clipPath id={`avatar-recorte-${arte.id}`}>
-          <circle cx="32" cy="32" r="32" />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#avatar-recorte-${arte.id})`}>
-        <circle cx="32" cy="32" r="32" fill={arte.fundo} />
-        {arte.desenho}
-      </g>
+      <circle cx="32" cy="32" r="32" fill={arte.fundo} />
+      {arte.desenho}
     </svg>
   );
 }
