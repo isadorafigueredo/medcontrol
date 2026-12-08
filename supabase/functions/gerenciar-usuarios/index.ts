@@ -139,5 +139,12 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
+  // A própria pessoa exclui a conta: apaga perfil, medicamentos, histórico, lembretes e acessos (em cascata)
+  if (corpo.acao === 'excluir_conta') {
+    const { error } = await admin.auth.admin.deleteUser(eu);
+    if (error) return json({ erro: 'Não foi possível excluir a conta. Tente novamente.' }, 500);
+    return json({ ok: true });
+  }
+
   return json({ erro: 'Ação inválida' }, 400);
 });

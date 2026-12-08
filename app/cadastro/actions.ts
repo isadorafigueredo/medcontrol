@@ -12,6 +12,8 @@ export async function cadastrar(_prev: FormState, formData: FormData): Promise<F
   if (!nome || !email || !senha) return { erro: 'Preencha nome, e-mail e senha.' };
   if (senha.length < 6) return { erro: 'A senha precisa ter pelo menos 6 caracteres.' };
   if (senha !== confirmar) return { erro: 'As senhas não são iguais.' };
+  if (formData.get('consentimento') !== 'sim')
+    return { erro: 'Para criar a conta, é preciso concordar com a Política de Privacidade.' };
 
   const supabase = createClient();
   const { error } = await supabase.functions.invoke('gerenciar-usuarios', {

@@ -72,6 +72,17 @@ export default function CadastroPage() {
                 className="campo"
               />
             </div>
+            <label className="flex cursor-pointer items-start gap-3 rounded-md bg-surface-low p-4 text-sm leading-relaxed">
+              <input type="checkbox" name="consentimento" value="sim" required className="mt-0.5 h-5 w-5 shrink-0 accent-primary-dark" />
+              <span>
+                Li e concordo com a{' '}
+                <Link href="/privacidade" target="_blank" className="font-semibold text-primary-dark underline">
+                  Política de Privacidade
+                </Link>{' '}
+                e autorizo o MedControl a tratar os dados de saúde que eu cadastrar (meus medicamentos), para controlar
+                meu estoque e me enviar lembretes.
+              </span>
+            </label>
             <BotaoEnviar className="btn-primario w-full min-h-[54px] text-lg" pendente="Criando conta...">Criar conta</BotaoEnviar>
           </form>
         </div>

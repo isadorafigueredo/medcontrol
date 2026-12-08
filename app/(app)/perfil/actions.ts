@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { getSessao } from '@/lib/auth';
 import type { FormState } from '@/types';
 
@@ -37,4 +38,14 @@ export async function salvarAvatar(avatar: string | null): Promise<FormState> {
   if (error) return { erro: 'Não foi possível salvar o avatar. Tente novamente.' };
   revalidatePath('/', 'layout');
   return { ok: 'Avatar atualizado.' };
+}
+
+export async function excluirConta(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (String(formData.get('confirmacao') ?? '').trim().toUpperCase() !== 'EXCLUIR')
+    return { erro: 'Digite EXCLUIR para confirmar.' };
+  const { supabase } = await getSessao();
+  const { error } = await supabase.functions.invoke('gerenciar-usuarios', { body: { acao: 'excluir_conta' } });
+  if (error) return { erro: 'Não foi possível excluir a conta. Tente novamente.' };
+  await supabase.auth.signOut();
+  redirect('/login?conta=excluida');
 }

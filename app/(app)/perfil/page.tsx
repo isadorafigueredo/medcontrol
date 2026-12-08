@@ -1,8 +1,9 @@
-import { CalendarDays, LogOut, Mail, Pencil } from 'lucide-react';
+import { CalendarDays, LogOut, Mail, Pencil, ShieldCheck } from 'lucide-react';
 import { getSessao } from '@/lib/auth';
 import { sair } from '@/app/login/actions';
 import { Frasco } from '@/components/Frasco';
-import { NomeForm, SenhaForm } from '@/components/PerfilForms';
+import { ExcluirContaForm, NomeForm, SenhaForm } from '@/components/PerfilForms';
+import Link from 'next/link';
 import { EscolherAvatar } from '@/components/EscolherAvatar';
 import { Avatar } from '@/components/Avatar';
 import { dataBR } from '@/lib/format';
@@ -64,11 +65,20 @@ export default async function PerfilPage() {
         <SenhaForm />
       </div>
 
-      <form action={sair} className="mt-6 flex justify-end">
-        <button type="submit" className="btn-secundario">
-          <LogOut className="h-5 w-5" aria-hidden /> Sair da conta
-        </button>
-      </form>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Link href="/privacidade" className="inline-flex min-h-[44px] items-center gap-2 font-semibold text-primary-dark underline-offset-2 hover:underline">
+          <ShieldCheck className="h-5 w-5" aria-hidden /> Política de Privacidade
+        </Link>
+        <form action={sair}>
+          <button type="submit" className="btn-secundario w-full sm:w-auto">
+            <LogOut className="h-5 w-5" aria-hidden /> Sair da conta
+          </button>
+        </form>
+      </div>
+
+      <div className="mt-10">
+        <ExcluirContaForm />
+      </div>
     </>
   );
 }

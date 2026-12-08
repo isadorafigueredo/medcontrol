@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useFormState } from 'react-dom';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { entrar } from './actions';
@@ -9,12 +10,22 @@ import { TelaEntrada } from '@/components/TelaEntrada';
 
 export default function LoginPage() {
   const [estado, acao] = useFormState(entrar, undefined);
+  const [contaExcluida, setContaExcluida] = useState(false);
+  useEffect(() => {
+    setContaExcluida(new URLSearchParams(window.location.search).get('conta') === 'excluida');
+  }, []);
 
   return (
     <TelaEntrada>
         <div className="cartao p-6 sm:p-9">
           <h2 className="text-3xl font-bold text-primary-darker">Entrar</h2>
           <p className="mt-1 text-base text-on-surface-variant">Acesse seus medicamentos e reposições.</p>
+
+          {contaExcluida && !estado?.erro && (
+            <div role="status" className="mt-5 rounded-md bg-primary-soft px-4 py-3 font-semibold text-primary-darker">
+              Sua conta e seus dados foram excluídos.
+            </div>
+          )}
 
           {estado?.erro && (
             <div role="alert" className="mt-5 flex items-center gap-2 rounded-md bg-status-vermelho-fundo px-4 py-3 text-status-vermelho-texto">
@@ -42,6 +53,9 @@ export default function LoginPage() {
             <span className="btn-seta-icone">
               <ArrowRight className="h-5 w-5" aria-hidden />
             </span>
+          </Link>
+          <Link href="/privacidade" className="mt-5 inline-block text-sm text-on-surface-variant underline underline-offset-2">
+            Política de Privacidade
           </Link>
         </div>
     </TelaEntrada>

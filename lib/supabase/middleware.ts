@@ -36,6 +36,8 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const caminho = request.nextUrl.pathname;
+  // Páginas abertas a todos, com ou sem login
+  if (caminho.startsWith('/privacidade')) return response;
   const naLogin = caminho.startsWith('/login') || caminho.startsWith('/cadastro');
   if (!user && !naLogin) {
     const url = request.nextUrl.clone();

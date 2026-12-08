@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useFormState } from 'react-dom';
-import { AlertTriangle, CheckCircle2, Eye, EyeOff, KeyRound, UserRound } from 'lucide-react';
-import { salvarNome, trocarSenha } from '@/app/(app)/perfil/actions';
+import { AlertTriangle, CheckCircle2, Eye, EyeOff, KeyRound, Trash2, UserRound } from 'lucide-react';
+import { excluirConta, salvarNome, trocarSenha } from '@/app/(app)/perfil/actions';
 import { BotaoEnviar } from './BotaoEnviar';
 import type { FormState } from '@/types';
 
@@ -98,5 +98,47 @@ export function SenhaForm() {
         <BotaoEnviar pendente="Trocando...">Trocar senha</BotaoEnviar>
       </div>
     </form>
+  );
+}
+
+export function ExcluirContaForm() {
+  const [estado, acao] = useFormState(excluirConta, undefined);
+  const [aberto, setAberto] = useState(false);
+
+  return (
+    <section className="cartao border-status-vermelho/30 p-5 sm:p-7">
+      <div className="flex items-center gap-3 border-b border-surface-high pb-4">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-status-vermelho-fundo text-status-vermelho-texto">
+          <Trash2 className="h-5 w-5" aria-hidden />
+        </div>
+        <div>
+          <h2 className="text-xl font-semibold">Excluir minha conta</h2>
+          <p className="text-sm text-on-surface-variant">Apaga para sempre sua conta, seus medicamentos, o histórico e os lembretes.</p>
+        </div>
+      </div>
+
+      {!aberto ? (
+        <div className="mt-5 flex justify-end">
+          <button type="button" onClick={() => setAberto(true)} className="btn border border-status-vermelho text-status-vermelho-texto hover:bg-status-vermelho-fundo">
+            <Trash2 className="h-5 w-5" aria-hidden /> Quero excluir minha conta
+          </button>
+        </div>
+      ) : (
+        <form action={acao} className="mt-5 space-y-4">
+          <p className="rounded-md bg-status-vermelho-fundo px-4 py-3 text-base text-status-vermelho-texto">
+            Essa ação <strong>não pode ser desfeita</strong>. Quem acompanha você deixará de ver seus medicamentos.
+          </p>
+          <div>
+            <label htmlFor="confirmacao" className="rotulo">Para confirmar, digite EXCLUIR</label>
+            <input id="confirmacao" name="confirmacao" required autoComplete="off" autoCapitalize="characters" className="campo" />
+          </div>
+          <Mensagem estado={estado} />
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <button type="button" onClick={() => setAberto(false)} className="btn-neutro">Cancelar</button>
+            <BotaoEnviar className="btn-perigo" pendente="Excluindo...">Excluir minha conta</BotaoEnviar>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }
