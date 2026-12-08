@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
 import { Archive } from 'lucide-react';
-import { exigirAdmin } from '@/lib/auth';
+import { getSessao } from '@/lib/auth';
 import { MedicamentoForm } from '@/components/MedicamentoForm';
 import type { Medicamento } from '@/types';
 
 export default async function EditarMedicamentoPage({ params }: { params: { id: string } }) {
-  const { supabase } = await exigirAdmin();
-  const { data: med } = await supabase.from('medicamentos').select('*').eq('id', params.id).maybeSingle<Medicamento>();
+  const { supabase, user } = await getSessao();
+  const { data: med } = await supabase.from('medicamentos').select('*').eq('id', params.id).eq('dono_id', user.id).maybeSingle<Medicamento>();
   if (!med) notFound();
 
   return (

@@ -1,5 +1,5 @@
 import { Archive, FileText, Mail, Plus, Trash2 } from 'lucide-react';
-import { exigirAdmin } from '@/lib/auth';
+import { getSessao } from '@/lib/auth';
 import { alternarLembrete, removerLembrete } from './actions';
 import { NovoLembreteForm } from '@/components/LembretesForms';
 import { BotaoConfirmar } from '@/components/BotaoConfirmar';
@@ -82,10 +82,10 @@ function ListaLembretes({
 }
 
 export default async function LembretesPage() {
-  const { supabase } = await exigirAdmin();
+  const { supabase, user } = await getSessao();
   const [{ data: configs }, { data: meds }] = await Promise.all([
     supabase.from('lembretes_config').select('*').order('dias_antes', { ascending: false }),
-    supabase.from('medicamentos').select('id, nome').eq('ativo', true).order('nome'),
+    supabase.from('medicamentos').select('id, nome').eq('dono_id', user.id).eq('ativo', true).order('nome'),
   ]);
   const lista = (configs ?? []) as LembreteConfig[];
   const nomes = new Map((meds ?? []).map((m) => [m.id, m.nome]));
@@ -108,9 +108,9 @@ export default async function LembretesPage() {
             <Mail className="h-5 w-5" aria-hidden />
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold">Os lembretes chegam por e-mail para todas as pessoas com acesso.</h2>
-                        <p className="mt-1 text-base text-on-surface-variant">
-              Você e todos os familiares cadastrados em <strong>Pessoas</strong> recebem os avisos. A verificação roda
+            <h2 className="text-lg font-semibold">Os lembretes chegam no seu e-mail.</h2>
+            <p className="mt-1 text-base text-on-surface-variant">
+              As pessoas que acompanham você em <strong>Pessoas</strong> também recebem os avisos. A verificação roda
               todo dia às 6h. Se não encontrar os e-mails, olhe também a caixa de spam.
             </p>
           </div>

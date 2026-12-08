@@ -23,6 +23,7 @@ export interface Medicamento {
   validade_receita: string | null;
   ultimo_desconto_em: string;
   ativo: boolean;
+  dono_id: string;
   criado_em: string;
   atualizado_em: string;
 }

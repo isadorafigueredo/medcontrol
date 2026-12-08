@@ -1,20 +1,15 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { exigirAdmin } from '@/lib/auth';
+import { getSessao } from '@/lib/auth';
 import type { FormState } from '@/types';
 
-export type UsuarioLista = {
-  id: string;
-  nome: string;
-  email: string;
-  papel: 'admin' | 'visualizador';
-  criado_em: string;
-  voce: boolean;
-};
+export type Pessoa = { id: string; nome: string; email: string };
 
-async function chamar(corpo: Record<string, unknown>) {
-  const { supabase } = await exigirAdmin();
+type Resposta = { erro?: string; ok?: boolean; criada?: boolean; seguidores?: Pessoa[]; acompanho?: Pessoa[] };
+
+async function chamar(corpo: Record<string, unknown>): Promise<Resposta> {
+  const { supabase } = await getSessao();
   const { data, error } = await supabase.functions.invoke('gerenciar-usuarios', { body: corpo });
   if (error) {
     // Lê a mensagem de erro devolvida pela função, quando houver
@@ -22,28 +17,38 @@ async function chamar(corpo: Record<string, unknown>) {
     const detalhe = ctx ? await ctx.json().catch(() => null) : null;
     return { erro: (detalhe?.erro as string) ?? 'Não foi possível concluir. Tente novamente.' };
   }
-  return data as { erro?: string; ok?: boolean; usuarios?: UsuarioLista[] };
+  return data as Resposta;
 }
 
-export async function listarUsuarios(): Promise<{ usuarios: UsuarioLista[]; erro?: string }> {
+export async function listarPessoas(): Promise<{ seguidores: Pessoa[]; acompanho: Pessoa[]; erro?: string }> {
   const r = await chamar({ acao: 'listar' });
-  return { usuarios: r.usuarios ?? [], erro: r.erro };
+  return { seguidores: r.seguidores ?? [], acompanho: r.acompanho ?? [], erro: r.erro };
 }
 
-export async function criarUsuario(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function adicionarPessoa(_prev: FormState, formData: FormData): Promise<FormState> {
   const r = await chamar({
-    acao: 'criar',
+    acao: 'adicionar',
     nome: String(formData.get('nome') ?? ''),
     email: String(formData.get('email') ?? ''),
     senha: String(formData.get('senha') ?? ''),
-    papel: String(formData.get('papel') ?? 'visualizador'),
   });
   if (r.erro) return { erro: r.erro };
   revalidatePath('/usuarios');
-  return { ok: 'Pessoa adicionada. Envie a ela o endereço do site, o e-mail e a senha.' };
+  return {
+    ok: r.criada
+      ? 'Pessoa adicionada. Envie a ela o endereço do site, o e-mail e a senha.'
+      : 'Pessoa adicionada. Ela já tinha conta e agora vê seus medicamentos.',
+  };
 }
 
-export async function removerUsuario(formData: FormData) {
+export async function removerPessoa(formData: FormData) {
   await chamar({ acao: 'remover', id: String(formData.get('id')) });
   revalidatePath('/usuarios');
+  revalidatePath('/');
+}
+
+export async function deixarDeAcompanhar(formData: FormData) {
+  await chamar({ acao: 'deixar', id: String(formData.get('id')) });
+  revalidatePath('/usuarios');
+  revalidatePath('/');
 }

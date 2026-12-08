@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AlertTriangle, BellRing, Plus, SlidersHorizontal, UserPlus, Users } from 'lucide-react';
+import { AlertTriangle, BellRing, Eye, Plus, SlidersHorizontal, UserPlus, Users } from 'lucide-react';
 import { getSessao } from '@/lib/auth';
 import { MedicamentoCard } from '@/components/MedicamentoCard';
 import { BotaoCompartilhar } from '@/components/BotaoCompartilhar';
@@ -9,9 +9,27 @@ import type { MedicamentoStatus, StatusAlerta } from '@/types';
 const ORDEM: Record<StatusAlerta, number> = { critico: 0, vermelho: 1, amarelo: 2, verde: 3 };
 
 export default async function PainelPage() {
-  const { supabase, isAdmin } = await getSessao();
+  const { supabase, user } = await getSessao();
   const { data } = await supabase.from('medicamentos_status').select('*').order('nome');
-  const meds = (data ?? []) as MedicamentoStatus[];
+  const todos = (data ?? []) as MedicamentoStatus[];
+  const meds = todos.filter((m) => m.dono_id === user.id);
+
+  // Medicamentos de quem compartilha comigo, agrupados por pessoa
+  const outros = todos.filter((m) => m.dono_id !== user.id && m.ativo);
+  const donos = Array.from(new Set(outros.map((m) => m.dono_id)));
+  const { data: perfis } = donos.length
+    ? await supabase.from('profiles').select('id, nome').in('id', donos)
+    : { data: [] as { id: string; nome: string }[] };
+  const nomeDono = new Map((perfis ?? []).map((p) => [p.id, p.nome]));
+  const compartilhados = donos
+    .map((id) => ({
+      id,
+      nome: nomeDono.get(id) ?? 'Outra pessoa',
+      meds: outros
+        .filter((m) => m.dono_id === id)
+        .sort((a, b) => ORDEM[a.status_alerta] - ORDEM[b.status_alerta] || a.dias_restantes - b.dias_restantes),
+    }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
   const ativos = meds
     .filter((m) => m.ativo)
@@ -27,11 +45,9 @@ export default async function PainelPage() {
           <h1 className="text-3xl font-bold sm:text-4xl">Meus medicamentos</h1>
           <p className="mt-1 text-base text-on-surface-variant">Acompanhe seu estoque diário e suas reposições.</p>
         </div>
-        {isAdmin && (
-          <Link href="/medicamentos/novo" className="btn-primario hidden sm:inline-flex lg:hidden">
-            <Plus className="h-5 w-5" aria-hidden /> Novo medicamento
-          </Link>
-        )}
+        <Link href="/medicamentos/novo" className="btn-primario hidden sm:inline-flex lg:hidden">
+          <Plus className="h-5 w-5" aria-hidden /> Novo medicamento
+        </Link>
       </header>
 
       {atencao.length > 0 && (
@@ -67,49 +83,43 @@ export default async function PainelPage() {
         </section>
       )}
 
-      {isAdmin && (
-        <section className="cartao mt-5 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-light/60 text-primary-dark">
-            <BellRing className="h-5 w-5" aria-hidden />
-          </div>
-          <div className="flex-1">
-            <h2 className="font-semibold">Configuração de lembretes</h2>
-            <p className="text-sm text-on-surface-variant">Avisos automáticos por e-mail para estoque baixo e receitas.</p>
-          </div>
-          <Link href="/lembretes" className="btn-secundario">
-            <SlidersHorizontal className="h-5 w-5" aria-hidden /> Ajustar alertas
-          </Link>
-        </section>
-      )}
+      <section className="cartao mt-5 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-light/60 text-primary-dark">
+          <BellRing className="h-5 w-5" aria-hidden />
+        </div>
+        <div className="flex-1">
+          <h2 className="font-semibold">Configuração de lembretes</h2>
+          <p className="text-sm text-on-surface-variant">Avisos automáticos por e-mail para estoque baixo e receitas.</p>
+        </div>
+        <Link href="/lembretes" className="btn-secundario">
+          <SlidersHorizontal className="h-5 w-5" aria-hidden /> Ajustar alertas
+        </Link>
+      </section>
 
-      {isAdmin && (
-        <section className="cartao mt-3 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary-soft text-secondary">
-            <Users className="h-5 w-5" aria-hidden />
-          </div>
-          <div className="flex-1">
-            <h2 className="font-semibold">Pessoas com acesso</h2>
-            <p className="text-sm text-on-surface-variant">Crie logins para familiares acompanharem seus medicamentos.</p>
-          </div>
-          <Link href="/usuarios#nova-pessoa" className="btn-secundario">
-            <UserPlus className="h-5 w-5" aria-hidden /> Adicionar pessoa
-          </Link>
-        </section>
-      )}
+      <section className="cartao mt-3 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary-soft text-secondary">
+          <Users className="h-5 w-5" aria-hidden />
+        </div>
+        <div className="flex-1">
+          <h2 className="font-semibold">Quem acompanha você</h2>
+          <p className="text-sm text-on-surface-variant">Deixe familiares verem seus medicamentos e receberem os lembretes.</p>
+        </div>
+        <Link href="/usuarios#nova-pessoa" className="btn-secundario">
+          <UserPlus className="h-5 w-5" aria-hidden /> Adicionar pessoa
+        </Link>
+      </section>
 
       <section className="mt-6 space-y-4" aria-label="Medicamentos ativos">
         {ativos.length === 0 && (
           <div className="cartao p-8 text-center">
             <p className="text-lg font-semibold">Nenhum medicamento cadastrado.</p>
-            {isAdmin && (
-              <Link href="/medicamentos/novo" className="btn-primario mt-4">
-                <Plus className="h-5 w-5" aria-hidden /> Cadastrar o primeiro
-              </Link>
-            )}
+            <Link href="/medicamentos/novo" className="btn-primario mt-4">
+              <Plus className="h-5 w-5" aria-hidden /> Cadastrar o primeiro
+            </Link>
           </div>
         )}
         {ativos.map((m) => (
-          <MedicamentoCard key={m.id} med={m} isAdmin={isAdmin} />
+          <MedicamentoCard key={m.id} med={m} podeEditar />
         ))}
       </section>
 
@@ -130,6 +140,20 @@ export default async function PainelPage() {
           </ul>
         </details>
       )}
+
+      {compartilhados.map((grupo) => (
+        <section key={grupo.id} className="mt-10" aria-label={`Medicamentos de ${grupo.nome}`}>
+          <h2 className="flex items-center gap-2 text-2xl font-bold">
+            <Eye className="h-6 w-6 text-secondary" aria-hidden /> Medicamentos de {grupo.nome}
+          </h2>
+          <p className="mt-1 text-base text-on-surface-variant">Você acompanha, mas só {grupo.nome} pode alterar.</p>
+          <div className="mt-4 space-y-4">
+            {grupo.meds.map((m) => (
+              <MedicamentoCard key={m.id} med={m} podeEditar={false} />
+            ))}
+          </div>
+        </section>
+      ))}
     </>
   );
 }

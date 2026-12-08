@@ -1,4 +1,5 @@
-// Edge Function: verifica lembretes do dia e envia e-mail a todas as pessoas com conta, via Resend.
+// Edge Function: verifica lembretes do dia e envia e-mail ao dono de cada medicamento
+// e a quem o acompanha, via Resend.
 // Chamada diariamente pelo pg_cron com o cabeçalho x-cron-secret.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
@@ -7,6 +8,7 @@ type Medicamento = {
   nome: string;
   dosagem: string | null;
   ativo: boolean;
+  dono_id: string;
   estoque_comprimidos: number;
   dias_restantes: number;
   data_prevista_termino: string;
@@ -15,12 +17,14 @@ type Medicamento = {
 
 type Config = {
   id: string;
+  dono_id: string;
   medicamento_id: string | null;
   tipo: 'estoque' | 'receita';
   dias_antes: number;
 };
 
 type Lembrete = {
+  dono_id: string;
   config_id: string | null;
   medicamento_id: string;
   tipo: string;
@@ -54,7 +58,7 @@ function html(assunto: string, mensagem: string): string {
   <h2 style="color:#005c55;margin-bottom:8px">${escapar(assunto)}</h2>
   <p style="font-size:17px;line-height:1.5">${escapar(mensagem)}</p>
   <p style="margin-top:24px"><a href="${SITE}" style="background:#005c55;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Abrir o MedControl</a></p>
-  <p style="font-size:13px;color:#6e7977;margin-top:24px">Você recebe este aviso porque tem acesso ao MedControl.</p>
+  <p style="font-size:13px;color:#6e7977;margin-top:24px">Você recebe este aviso porque usa ou acompanha uma conta no MedControl.</p>
 </div>`;
 }
 
@@ -111,19 +115,34 @@ Deno.serve(async (req) => {
     return Response.json({ erro: (e1 ?? e2)!.message }, { status: 500 });
   }
 
-  // Todas as pessoas com conta no MedControl recebem os lembretes
-  const { data: lista } = await supabase.auth.admin.listUsers({ perPage: 200 });
-  const emails = (lista?.users ?? []).filter((u) => u.email).map((u) => u.email!);
-
-  // Modo de teste: só confirma que o envio de e-mail funciona
+  // Modo de teste: envia só para o e-mail informado
   if (corpo?.teste === true) {
+    const para = typeof corpo.para === 'string' ? corpo.para.trim() : '';
+    if (!para) return Response.json({ erro: 'Informe "para" com o e-mail de teste.' }, { status: 400 });
     const ok = await enviarEmail(
-      emails,
+      [para],
       '✅ Teste do MedControl',
       'Os lembretes por e-mail estão funcionando. A partir de agora você recebe aqui os avisos de estoque e de receita.',
     );
-    return Response.json({ teste: true, ok, destinatarios: emails.length });
+    return Response.json({ teste: true, ok });
   }
+
+  // Quem recebe os avisos de cada dono: o próprio dono e quem o acompanha
+  const { data: acessos } = await supabase.from('acessos').select('dono_id, visualizador_id');
+  const destinatariosIds = new Map<string, Set<string>>();
+  for (const dono of new Set(((meds ?? []) as Medicamento[]).map((m) => m.dono_id))) {
+    destinatariosIds.set(dono, new Set([dono]));
+  }
+  for (const a of acessos ?? []) destinatariosIds.get(a.dono_id)?.add(a.visualizador_id);
+  const emailDe = new Map<string, string>();
+  await Promise.all(
+    Array.from(new Set(Array.from(destinatariosIds.values()).flatMap((s) => Array.from(s)))).map(async (id) => {
+      const { data } = await supabase.auth.admin.getUserById(id);
+      if (data?.user?.email) emailDe.set(id, data.user.email);
+    }),
+  );
+  const emailsDoDono = (dono: string) =>
+    Array.from(destinatariosIds.get(dono) ?? []).map((id) => emailDe.get(id)).filter((e): e is string => !!e);
 
   // Data da última entrada de estoque, para não repetir o aviso de estoque zerado todo dia
   const { data: entradas } = await supabase
@@ -141,11 +160,12 @@ Deno.serve(async (req) => {
   for (const med of (meds ?? []) as Medicamento[]) {
     const nome = med.dosagem ? `${med.nome} ${med.dosagem}` : med.nome;
     const aplicaveis = ((configs ?? []) as Config[]).filter(
-      (c) => c.medicamento_id === null || c.medicamento_id === med.id,
+      (c) => c.dono_id === med.dono_id && (c.medicamento_id === null || c.medicamento_id === med.id),
     );
 
     if (med.estoque_comprimidos <= 0) {
       candidatos.push({
+        dono_id: med.dono_id,
         config_id: null,
         medicamento_id: med.id,
         tipo: 'estoque_zerado',
@@ -159,6 +179,7 @@ Deno.serve(async (req) => {
     for (const c of aplicaveis) {
       if (c.tipo === 'estoque' && med.estoque_comprimidos > 0 && med.dias_restantes === c.dias_antes) {
         candidatos.push({
+          dono_id: med.dono_id,
           config_id: c.id,
           medicamento_id: med.id,
           tipo: 'estoque',
@@ -172,6 +193,7 @@ Deno.serve(async (req) => {
       }
       if (c.tipo === 'receita' && med.validade_receita && diasEntre(hoje, med.validade_receita) === c.dias_antes) {
         candidatos.push({
+          dono_id: med.dono_id,
           config_id: c.id,
           medicamento_id: med.id,
           tipo: 'receita',
@@ -205,7 +227,8 @@ Deno.serve(async (req) => {
       continue;
     }
 
-    if (emails.length === 0) console.error('Nenhuma pessoa com e-mail');
+    const emails = emailsDoDono(l.dono_id);
+    if (emails.length === 0) console.error('Nenhum e-mail para o dono', l.dono_id);
     const ok = emails.length > 0 && (await enviarEmail(emails, l.assunto, l.mensagem));
 
     await supabase.from('lembretes_enviados').upsert(

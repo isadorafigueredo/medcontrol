@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { exigirAdmin } from '@/lib/auth';
+import { getSessao } from '@/lib/auth';
 import type { FormState } from '@/types';
 
 function inteiro(v: FormDataEntryValue | null): number {
@@ -28,7 +28,7 @@ function normalizarHorario(v: FormDataEntryValue | null): string | null | undefi
 }
 
 export async function salvarMedicamento(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await exigirAdmin();
+  const { supabase } = await getSessao();
   const id = textoOuNulo(formData.get('id'));
 
   const nome = String(formData.get('nome') ?? '').trim();
@@ -80,7 +80,7 @@ export async function salvarMedicamento(_prev: FormState, formData: FormData): P
 }
 
 export async function movimentarEstoque(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await exigirAdmin();
+  const { supabase } = await getSessao();
   const id = String(formData.get('id'));
   const tipo = String(formData.get('tipo'));
   const observacao = textoOuNulo(formData.get('observacao'));
@@ -114,7 +114,7 @@ export async function movimentarEstoque(_prev: FormState, formData: FormData): P
 }
 
 export async function alternarAtivo(formData: FormData) {
-  const { supabase } = await exigirAdmin();
+  const { supabase } = await getSessao();
   const id = String(formData.get('id'));
   const ativo = formData.get('ativo') === 'true';
   await supabase
@@ -125,7 +125,7 @@ export async function alternarAtivo(formData: FormData) {
 }
 
 export async function excluirMedicamento(formData: FormData) {
-  const { supabase } = await exigirAdmin();
+  const { supabase } = await getSessao();
   await supabase.from('medicamentos').delete().eq('id', String(formData.get('id')));
   revalidatePath('/', 'layout');
   redirect('/');

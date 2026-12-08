@@ -23,7 +23,7 @@ export default async function DetalhesPage({
   params: { id: string };
   searchParams: { acao?: string };
 }) {
-  const { supabase, isAdmin } = await getSessao();
+  const { supabase, user } = await getSessao();
   const [{ data: med }, { data: historico }] = await Promise.all([
     supabase.from('medicamentos_status').select('*').eq('id', params.id).maybeSingle<MedicamentoStatus>(),
     supabase
@@ -34,6 +34,10 @@ export default async function DetalhesPage({
       .limit(30),
   ]);
   if (!med) notFound();
+  const podeEditar = med.dono_id === user.id;
+  const { data: dono } = podeEditar
+    ? { data: null }
+    : await supabase.from('profiles').select('nome').eq('id', med.dono_id).maybeSingle<{ nome: string }>();
 
   const info = STATUS_INFO[med.status_alerta];
   const cartelas = Math.floor(med.estoque_comprimidos / med.comprimidos_por_cartela);
@@ -47,6 +51,12 @@ export default async function DetalhesPage({
           <ArrowLeft className="h-4 w-4" aria-hidden /> Voltar ao painel
         </Link>
       </nav>
+
+      {!podeEditar && (
+        <p className="mt-2 rounded-md bg-secondary-soft px-4 py-3 text-base text-secondary">
+          Medicamento de <strong>{dono?.nome ?? 'outra pessoa'}</strong>. Você acompanha, mas só a pessoa pode alterar.
+        </p>
+      )}
 
       <section className={`cartao mt-2 border-l-4 p-5 sm:p-7 ${info.borda}`}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -103,7 +113,7 @@ export default async function DetalhesPage({
         </dl>
       </section>
 
-      {isAdmin && (
+      {podeEditar && (
         <AcoesEstoque
           med={med}
           inicial={searchParams.acao === 'reposicao' ? 'reposicao' : searchParams.acao === 'ajuste' ? 'ajuste_manual' : null}
@@ -143,7 +153,7 @@ export default async function DetalhesPage({
         )}
       </section>
 
-      {isAdmin && (
+      {podeEditar && (
         <section className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-end">
           <form action={alternarAtivo}>
             <input type="hidden" name="id" value={med.id} />

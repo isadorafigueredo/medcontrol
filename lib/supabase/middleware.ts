@@ -35,7 +35,8 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const naLogin = request.nextUrl.pathname.startsWith('/login');
+  const caminho = request.nextUrl.pathname;
+  const naLogin = caminho.startsWith('/login') || caminho.startsWith('/cadastro');
   if (!user && !naLogin) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';

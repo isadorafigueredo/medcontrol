@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useFormState } from 'react-dom';
 import { AlertTriangle } from 'lucide-react';
 import { entrar } from './actions';
@@ -38,9 +39,12 @@ export default function LoginPage() {
             <BotaoEnviar className="btn-primario w-full" pendente="Entrando...">Entrar</BotaoEnviar>
           </form>
         </div>
-        <p className="mt-6 text-center text-sm text-on-surface-variant">
-          Não tem acesso? Peça ao responsável para criar seu usuário.
-        </p>
+        <div className="mt-6 text-center">
+          <p className="text-base text-on-surface-variant">Ainda não tem conta?</p>
+          <Link href="/cadastro" className="btn-secundario mt-2 w-full">
+            Criar minha conta
+          </Link>
+        </div>
       </div>
     </main>
   );

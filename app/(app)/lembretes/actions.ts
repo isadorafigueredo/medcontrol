@@ -1,11 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { exigirAdmin } from '@/lib/auth';
+import { getSessao } from '@/lib/auth';
 import type { FormState } from '@/types';
 
 export async function alternarLembrete(formData: FormData) {
-  const { supabase } = await exigirAdmin();
+  const { supabase } = await getSessao();
   await supabase
     .from('lembretes_config')
     .update({ ativo: formData.get('ativo') !== 'true' })
@@ -14,13 +14,13 @@ export async function alternarLembrete(formData: FormData) {
 }
 
 export async function removerLembrete(formData: FormData) {
-  const { supabase } = await exigirAdmin();
+  const { supabase } = await getSessao();
   await supabase.from('lembretes_config').delete().eq('id', String(formData.get('id')));
   revalidatePath('/lembretes');
 }
 
 export async function adicionarLembrete(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await exigirAdmin();
+  const { supabase } = await getSessao();
   const tipo = String(formData.get('tipo'));
   const dias = Number(formData.get('dias_antes'));
   const medicamentoId = String(formData.get('medicamento_id') ?? '') || null;

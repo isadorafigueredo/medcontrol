@@ -1,9 +1,9 @@
 import { Archive } from 'lucide-react';
-import { exigirAdmin } from '@/lib/auth';
+import { getSessao } from '@/lib/auth';
 import { MedicamentoForm } from '@/components/MedicamentoForm';
 
 export default async function NovoMedicamentoPage() {
-  await exigirAdmin();
+  await getSessao();
   return (
     <>
       <p className="flex items-center gap-2 text-sm font-semibold text-on-surface-variant">
