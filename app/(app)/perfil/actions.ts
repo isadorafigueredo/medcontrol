@@ -23,8 +23,8 @@ export async function trocarSenha(_prev: FormState, formData: FormData): Promise
   if (senha.length < 6) return { erro: 'A nova senha precisa ter pelo menos 6 caracteres.' };
   if (senha !== confirmar) return { erro: 'As senhas não são iguais.' };
   const { supabase, user } = await getSessao();
-  if (!(await senhaConfere(user.email ?? '', String(formData.get('atual') ?? ''))))
-    return { erro: 'A senha atual está incorreta.' };
+  const erroSenha = await senhaConfere(user.email ?? '', String(formData.get('atual') ?? ''));
+  if (erroSenha) return { erro: erroSenha === 'A senha está incorreta.' ? 'A senha atual está incorreta.' : erroSenha };
   const { error } = await supabase.auth.updateUser({ password: senha });
   if (error) {
     const igual = /different|same/i.test(error.message);
@@ -49,8 +49,8 @@ export async function excluirConta(_prev: FormState, formData: FormData): Promis
   if (String(formData.get('confirmacao') ?? '').trim().toUpperCase() !== 'EXCLUIR')
     return { erro: 'Digite EXCLUIR para confirmar.' };
   const { supabase, user } = await getSessao();
-  if (!(await senhaConfere(user.email ?? '', String(formData.get('senha') ?? ''))))
-    return { erro: 'A senha está incorreta.' };
+  const erroSenha = await senhaConfere(user.email ?? '', String(formData.get('senha') ?? ''));
+  if (erroSenha) return { erro: erroSenha };
   const { error } = await supabase.functions.invoke('gerenciar-usuarios', { body: { acao: 'excluir_conta' } });
   if (error) return { erro: 'Não foi possível excluir a conta. Tente novamente.' };
   await supabase.auth.signOut({ scope: 'local' });

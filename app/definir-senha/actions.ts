@@ -18,7 +18,8 @@ export async function definirSenha(_prev: FormState, formData: FormData): Promis
   const { data } = await supabase.auth.getClaims();
   const amr = (data?.claims.amr ?? []) as Amr[];
   const agora = Date.now() / 1000;
-  if (!amr.some((a) => (a.method === 'recovery' || a.method === 'invite') && agora - a.timestamp < 30 * 60))
+  // Entrada por link de e-mail: o Supabase registra como 'otp' (ou 'magiclink'), não 'recovery'/'invite'
+  if (!amr.some((a) => ['otp', 'magiclink', 'recovery', 'invite'].includes(a.method) && agora - a.timestamp < 30 * 60))
     return { erro: 'Este link expirou. Peça um novo em "Esqueci minha senha".' };
 
   const { error } = await supabase.auth.updateUser({ password: senha });

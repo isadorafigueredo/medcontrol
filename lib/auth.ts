@@ -18,13 +18,16 @@ export const getSessao = cache(async () => {
 });
 
 // Confere a senha sem mexer na sessão do navegador; a sessão de teste é encerrada em seguida.
-export async function senhaConfere(email: string, senha: string): Promise<boolean> {
-  if (!email || !senha) return false;
+// Devolve a mensagem de erro para mostrar, ou null se a senha confere.
+export async function senhaConfere(email: string, senha: string): Promise<string | null> {
+  if (!email || !senha) return 'Informe a sua senha.';
   const avulso = criarClienteAvulso(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { error } = await avulso.auth.signInWithPassword({ email, password: senha });
-  if (error) return false;
+  if (error?.status === 429 || error?.code === 'over_request_rate_limit')
+    return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.';
+  if (error) return 'A senha está incorreta.';
   await avulso.auth.signOut({ scope: 'local' });
-  return true;
+  return null;
 }
