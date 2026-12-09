@@ -104,7 +104,9 @@ export default async function PainelPage() {
                   <strong>{m.nome}{m.dosagem ? ` ${dosagemBR(m.dosagem)}` : ''}</strong>:{' '}
                   {m.status_alerta === 'critico'
                     ? 'o estoque acabou.'
-                    : `acaba em ${plural(m.dias_restantes, 'dia', 'dias')}.`}
+                    : m.dias_restantes <= 0
+                      ? 'acaba hoje.'
+                      : `acaba em ${plural(m.dias_restantes, 'dia', 'dias')}.`}
                 </li>
               ))}
             </ul>
@@ -183,7 +185,7 @@ export default async function PainelPage() {
           <p className="mt-1 text-base text-on-surface-variant">Você acompanha, mas só {grupo.nome} pode alterar.</p>
           <div className="mt-4 space-y-4">
             {grupo.meds.map((m) => (
-              <MedicamentoCard key={m.id} med={m} podeEditar={false} />
+              <MedicamentoCard key={m.id} med={m} podeEditar={false} dono={grupo.nome} />
             ))}
           </div>
         </section>

@@ -83,28 +83,33 @@ async function criarConta(admin: SupabaseClient, nome: string, email: string, se
   const bloqueio = await limiteEnvio(admin, email);
   if (bloqueio) return { erro: bloqueio };
 
+  // createUser (API de admin) funciona com o cadastro público do Supabase desligado: assim só este
+  // caminho, com limite de envio e nome validado, cria contas.
   let id: string;
-  let link: string;
-  const novo = await admin.auth.admin.generateLink({ type: 'signup', email, password: senha, options: { data: { nome } } });
+  const novo = await admin.auth.admin.createUser({ email, password: senha, email_confirm: false, user_metadata: { nome } });
   if (!novo.error) {
     id = novo.data.user.id;
-    link = `${SITE}/auth/confirmar?token_hash=${novo.data.properties.hashed_token}&type=signup`;
   } else {
     if (!/already|registered|exists/i.test(novo.error.message)) {
-      console.error('generateLink signup', novo.error.message);
+      console.error('createUser', novo.error.message);
       return { erro: 'Não foi possível criar a conta. Tente novamente.' };
     }
     const existente = await buscarPorEmail(admin, email);
     if (!existente || existente.email_confirmed_at) return { erro: 'Já existe uma conta com este e-mail.' };
     const { error: e1 } = await admin.auth.admin.updateUserById(existente.id, { password: senha, user_metadata: { nome } });
-    const magico = await admin.auth.admin.generateLink({ type: 'magiclink', email });
-    if (e1 || magico.error) {
-      console.error('reenviar confirmação', e1?.message ?? magico.error?.message);
+    if (e1) {
+      console.error('reenviar confirmação', e1.message);
       return { erro: 'Não foi possível criar a conta. Tente novamente.' };
     }
     id = existente.id;
-    link = `${SITE}/auth/confirmar?token_hash=${magico.data.properties.hashed_token}&type=magiclink`;
   }
+  // O link mágico confirma o e-mail ao ser aberto
+  const magico = await admin.auth.admin.generateLink({ type: 'magiclink', email });
+  if (magico.error) {
+    console.error('generateLink magiclink', magico.error.message);
+    return { erro: 'Não foi possível criar a conta. Tente novamente.' };
+  }
+  const link = `${SITE}/auth/confirmar?token_hash=${magico.data.properties.hashed_token}&type=magiclink`;
 
   const ok = await enviarEmail(
     admin,

@@ -6,6 +6,9 @@ import { getSessao } from '@/lib/auth';
 import { hojeSaoPaulo } from '@/lib/format';
 import type { FormState } from '@/types';
 
+const ESTOQUE_MAXIMO = 1_000_000;
+const ERRO_MAXIMO = 'O estoque pode ter no máximo 1.000.000 de comprimidos.';
+
 function inteiro(v: FormDataEntryValue | null): number {
   const n = Number(String(v ?? '').replace(',', '.'));
   return Number.isFinite(n) ? n : NaN;
@@ -45,8 +48,8 @@ export async function salvarMedicamento(_prev: FormState, formData: FormData): P
   const validadeReceita = textoOuNulo(formData.get('validade_receita'));
 
   if (!nome) return { erro: 'Informe o nome do medicamento.' };
-  if (!Number.isInteger(comprimidosPorCartela) || comprimidosPorCartela <= 0)
-    return { erro: 'Comprimidos por cartela deve ser um número inteiro maior que zero.' };
+  if (!Number.isInteger(comprimidosPorCartela) || comprimidosPorCartela <= 0 || comprimidosPorCartela > 1000)
+    return { erro: 'Comprimidos por cartela deve ser um número inteiro de 1 a 1000.' };
   if (!(consumoDiario > 0)) return { erro: 'O consumo por dia deve ser maior que zero.' };
   const horario = normalizarHorario(formData.get('horario_tomar'));
   if (horario === undefined) return { erro: 'Horário inválido. Use o formato 21:30 (de 00:00 a 23:59).' };
@@ -73,6 +76,7 @@ export async function salvarMedicamento(_prev: FormState, formData: FormData): P
     const cartelas = inteiro(formData.get('cartelas'));
     if (!Number.isInteger(cartelas) || cartelas < 0)
       return { erro: 'A quantidade de cartelas deve ser um número inteiro (0 ou mais).' };
+    if (cartelas * comprimidosPorCartela > ESTOQUE_MAXIMO) return { erro: ERRO_MAXIMO };
     const { data, error } = await supabase
       .from('medicamentos')
       .insert({ ...campos, estoque_comprimidos: cartelas * comprimidosPorCartela })
@@ -101,9 +105,14 @@ export async function movimentarEstoque(_prev: FormState, formData: FormData): P
       return { erro: 'Use números inteiros (0 ou mais).' };
     valor = cartelas * porCartela + avulsos;
     if (valor <= 0) return { erro: 'Informe ao menos uma cartela ou comprimido.' };
+    if (valor > ESTOQUE_MAXIMO) return { erro: ERRO_MAXIMO };
   } else if (tipo === 'ajuste_manual') {
     valor = inteiro(formData.get('novo_estoque'));
     if (!Number.isInteger(valor) || valor < 0) return { erro: 'Informe a quantidade contada (0 ou mais).' };
+    if (valor > ESTOQUE_MAXIMO) return { erro: ERRO_MAXIMO };
+    // Sem mudança não vira linha "0 comprimidos" no histórico
+    if (valor === inteiro(formData.get('estoque_atual')))
+      return { erro: `O estoque já está com ${valor} comprimido(s). Nada foi alterado.` };
   } else {
     return { erro: 'Ação inválida.' };
   }
@@ -114,8 +123,11 @@ export async function movimentarEstoque(_prev: FormState, formData: FormData): P
     p_valor: valor,
     p_observacao: observacao,
   });
-  // P0001 = mensagem escrita por nós na função do banco (já em português); o resto vira texto genérico
-  if (error) return { erro: error.code === 'P0001' ? error.message : 'Não foi possível salvar. Tente novamente.' };
+  // P0001 = mensagem escrita por nós na função do banco (já em português); 23514/22003 = passou do máximo
+  if (error)
+    return {
+      erro: error.code === 'P0001' ? error.message : ['23514', '22003'].includes(error.code) ? ERRO_MAXIMO : 'Não foi possível salvar. Tente novamente.',
+    };
 
   revalidatePath('/', 'layout');
   return { ok: tipo === 'reposicao' ? 'Reposição registrada.' : 'Estoque ajustado.' };

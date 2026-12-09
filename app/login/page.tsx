@@ -4,7 +4,24 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useFormState } from 'react-dom';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
-import { entrar } from './actions';
+import { createClient } from '@/lib/supabase/client';
+import type { FormState } from '@/types';
+
+// Entra pelo navegador: o limite de tentativas do Supabase vale para cada pessoa (o IP dela),
+// e não para o servidor do app inteiro, como acontecia quando o login passava pelo servidor.
+async function entrar(_prev: FormState, formData: FormData): Promise<FormState> {
+  const email = String(formData.get('email') ?? '').trim();
+  const senha = String(formData.get('senha') ?? '');
+  if (!email || !senha) return { erro: 'Informe e-mail e senha.' };
+  const { error } = await createClient().auth.signInWithPassword({ email, password: senha });
+  if (error?.code === 'email_not_confirmed')
+    return { erro: 'Confirme seu e-mail pelo link que enviamos. Não achou? Cadastre-se de novo com o mesmo e-mail para receber outro link.' };
+  if (error?.status === 429 || error?.code === 'over_request_rate_limit')
+    return { erro: 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.' };
+  if (error) return { erro: 'E-mail ou senha incorretos.' };
+  window.location.assign('/');
+  return undefined;
+}
 import { BotaoEnviar } from '@/components/BotaoEnviar';
 import { TelaEntrada } from '@/components/TelaEntrada';
 
