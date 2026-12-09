@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useFormState } from 'react-dom';
-import { AlertTriangle, Eye, EyeOff } from 'lucide-react';
+import { AlertTriangle, MailCheck, Eye, EyeOff } from 'lucide-react';
 import { cadastrar } from './actions';
 import { BotaoEnviar } from '@/components/BotaoEnviar';
 import { TelaEntrada } from '@/components/TelaEntrada';
@@ -19,6 +19,13 @@ export default function CadastroPage() {
           <p className="mt-1 text-base text-on-surface-variant">
             Cadastre seus medicamentos e receba avisos antes que acabem. É grátis.
           </p>
+
+          {estado?.ok && (
+            <div role="status" className="mt-5 flex items-center gap-2 rounded-md bg-primary-soft px-4 py-3 text-primary-darker">
+              <MailCheck className="h-5 w-5 shrink-0" aria-hidden />
+              <span className="font-semibold">{estado.ok}</span>
+            </div>
+          )}
 
           {estado?.erro && (
             <div role="alert" className="mt-5 flex items-center gap-2 rounded-md bg-status-vermelho-fundo px-4 py-3 text-status-vermelho-texto">

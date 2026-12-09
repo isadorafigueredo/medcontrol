@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getSessao } from '@/lib/auth';
+import { hojeSaoPaulo } from '@/lib/format';
 import type { FormState } from '@/types';
 
 function inteiro(v: FormDataEntryValue | null): number {
@@ -125,7 +126,12 @@ export async function alternarAtivo(formData: FormData) {
   const ativo = formData.get('ativo') === 'true';
   await supabase
     .from('medicamentos')
-    .update({ ativo: !ativo, atualizado_em: new Date().toISOString() })
+    .update({
+      ativo: !ativo,
+      atualizado_em: new Date().toISOString(),
+      // Ao reativar, recomeça a contagem: os dias desativado não são descontados
+      ...(!ativo && { ultimo_desconto_em: hojeSaoPaulo() }),
+    })
     .eq('id', id);
   revalidatePath('/', 'layout');
 }

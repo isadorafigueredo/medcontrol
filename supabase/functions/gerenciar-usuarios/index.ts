@@ -9,21 +9,79 @@ const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Corpo = { acao?: string; email?: string; senha?: string; nome?: string; id?: string };
 
-async function criarConta(admin: SupabaseClient, nome: string, email: string, senha: string) {
+const SITE = Deno.env.get('SITE_URL') ?? 'https://medicamentocontrol.com.br';
+
+function escapar(s: string): string {
+  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+}
+
+async function enviarEmail(para: string, assunto: string, mensagem: string, botao: { texto: string; url: string }) {
+  const chave = Deno.env.get('RESEND_API_KEY');
+  if (!chave) {
+    console.error('RESEND_API_KEY não configurada');
+    return false;
+  }
+  const resp = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${chave}` },
+    body: JSON.stringify({
+      from: Deno.env.get('EMAIL_REMETENTE') ?? 'MedControl <onboarding@resend.dev>',
+      to: [para],
+      subject: assunto,
+      text: `${mensagem}\n\n${botao.texto}: ${botao.url}`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#191c1e">
+  <h2 style="color:#005c55;margin-bottom:8px">${escapar(assunto)}</h2>
+  <p style="font-size:17px;line-height:1.5">${escapar(mensagem)}</p>
+  <p style="margin-top:24px"><a href="${escapar(botao.url)}" style="background:#005c55;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${escapar(botao.texto)}</a></p>
+  <p style="font-size:13px;color:#6e7977;margin-top:24px">Se você não esperava este e-mail, pode ignorá-lo.</p>
+</div>`,
+    }),
+  });
+  if (!resp.ok) console.error('Falha no e-mail', resp.status, await resp.text());
+  return resp.ok;
+}
+
+// Cria a conta sem confirmar o e-mail e manda o link de confirmação. Só quem abre o link
+// (o dono do endereço) consegue entrar. Se a conta existe mas nunca foi confirmada,
+// troca a senha e reenvia o link: assim ninguém "segura" o e-mail de outra pessoa.
+async function criarConta(admin: SupabaseClient, nome: string, email: string, senha: string, convidadoPor?: string) {
   if (!nome) return { erro: 'Informe o nome.' };
   if (!EMAIL_VALIDO.test(email)) return { erro: 'E-mail inválido.' };
   if (senha.length < 6) return { erro: 'A senha precisa ter pelo menos 6 caracteres.' };
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    password: senha,
-    email_confirm: true,
-    user_metadata: { nome },
-  });
-  if (error) {
-    const jaExiste = /already|registered|exists/i.test(error.message);
-    return { erro: jaExiste ? 'Já existe uma conta com este e-mail.' : error.message };
+
+  let id: string;
+  let link: string;
+  const novo = await admin.auth.admin.generateLink({ type: 'signup', email, password: senha, options: { data: { nome } } });
+  if (!novo.error) {
+    id = novo.data.user.id;
+    link = `${SITE}/auth/confirmar?token_hash=${novo.data.properties.hashed_token}&type=signup`;
+  } else {
+    if (!/already|registered|exists/i.test(novo.error.message)) {
+      console.error('generateLink signup', novo.error.message);
+      return { erro: 'Não foi possível criar a conta. Tente novamente.' };
+    }
+    const existente = await buscarPorEmail(admin, email);
+    if (!existente || existente.email_confirmed_at) return { erro: 'Já existe uma conta com este e-mail.' };
+    const { error: e1 } = await admin.auth.admin.updateUserById(existente.id, { password: senha, user_metadata: { nome } });
+    const magico = await admin.auth.admin.generateLink({ type: 'magiclink', email });
+    if (e1 || magico.error) {
+      console.error('reenviar confirmação', e1?.message ?? magico.error?.message);
+      return { erro: 'Não foi possível criar a conta. Tente novamente.' };
+    }
+    id = existente.id;
+    link = `${SITE}/auth/confirmar?token_hash=${magico.data.properties.hashed_token}&type=magiclink`;
   }
-  return { id: data.user.id };
+
+  const ok = await enviarEmail(
+    email,
+    convidadoPor ? `${convidadoPor} convidou você para o MedControl` : 'Confirme seu e-mail no MedControl',
+    convidadoPor
+      ? `${convidadoPor} criou uma conta para você acompanhar os medicamentos dela. Confirme seu e-mail e entre com a senha que ela vai te passar. Depois, aceite o convite em Pessoas.`
+      : `Olá, ${nome}! Falta só confirmar seu e-mail para começar a usar o MedControl.`,
+    { texto: 'Confirmar e-mail', url: link },
+  );
+  if (!ok) return { erro: 'Não foi possível enviar o e-mail de confirmação. Tente novamente.' };
+  return { id };
 }
 
 async function buscarPorEmail(admin: SupabaseClient, email: string) {
@@ -68,7 +126,7 @@ Deno.serve(async (req) => {
   // Qualquer pessoa pode criar a própria conta
   if (corpo.acao === 'cadastrar') {
     const r = await criarConta(admin, nome, email, senha);
-    return r.erro ? json({ erro: r.erro }, 400) : json({ ok: true });
+    return r.erro ? json({ erro: r.erro }, 400) : json({ ok: true, confirmar: true });
   }
 
   // As demais ações exigem login
@@ -80,10 +138,13 @@ Deno.serve(async (req) => {
   if (corpo.acao === 'listar') {
     const { data: acessos, error } = await admin
       .from('acessos')
-      .select('dono_id, visualizador_id, criado_em')
+      .select('dono_id, visualizador_id, aceito, criado_em')
       .or(`dono_id.eq.${eu},visualizador_id.eq.${eu}`)
       .order('criado_em');
-    if (error) return json({ erro: error.message }, 500);
+    if (error) {
+      console.error('listar', error.message);
+      return json({ erro: 'Não foi possível carregar as pessoas.' }, 500);
+    }
     const ids = Array.from(new Set((acessos ?? []).flatMap((a) => [a.dono_id, a.visualizador_id]).filter((id) => id !== eu)));
     const [{ data: perfis }, emails] = await Promise.all([
       ids.length ? admin.from('profiles').select('id, nome, avatar').in('id', ids) : Promise.resolve({ data: [] }),
@@ -91,57 +152,91 @@ Deno.serve(async (req) => {
     ]);
     type Perfil = { id: string; nome: string; avatar: string | null };
     const perfisPorId = new Map((perfis ?? []).map((p: Perfil) => [p.id, p]));
-    const pessoa = (id: string) => ({
+    const pessoa = (id: string, aceito: boolean) => ({
       id,
+      pendente: !aceito,
       nome: perfisPorId.get(id)?.nome ?? '',
       email: emails.get(id) ?? '',
       avatar: perfisPorId.get(id)?.avatar ?? null,
     });
     return json({
-      seguidores: (acessos ?? []).filter((a) => a.dono_id === eu).map((a) => pessoa(a.visualizador_id)),
-      acompanho: (acessos ?? []).filter((a) => a.visualizador_id === eu).map((a) => pessoa(a.dono_id)),
+      seguidores: (acessos ?? []).filter((a) => a.dono_id === eu).map((a) => pessoa(a.visualizador_id, a.aceito)),
+      acompanho: (acessos ?? []).filter((a) => a.visualizador_id === eu).map((a) => pessoa(a.dono_id, a.aceito)),
     });
   }
 
-  // Dá acesso de leitura a alguém; cria a conta da pessoa se ainda não existir
+  // Convida alguém para acompanhar (só leitura). O acesso nasce pendente: a pessoa
+  // precisa aceitar em Pessoas. Cria a conta dela se ainda não existir.
   if (corpo.acao === 'adicionar') {
     if (!EMAIL_VALIDO.test(email)) return json({ erro: 'E-mail inválido.' }, 400);
     if (email === quem.user.email?.toLowerCase()) return json({ erro: 'Este é o seu próprio e-mail.' }, 400);
-    let id = (await buscarPorEmail(admin, email))?.id;
+    const { data: meuPerfil } = await admin.from('profiles').select('nome').eq('id', eu).single();
+    const meuNome = meuPerfil?.nome || quem.user.email || 'Uma pessoa';
+    const existente = await buscarPorEmail(admin, email);
+    let id = existente?.id;
     let criada = false;
     if (!id) {
       if (!senha) {
         return json({ erro: 'Essa pessoa ainda não tem conta. Informe uma senha para criar a conta dela.' }, 400);
       }
-      const r = await criarConta(admin, nome, email, senha);
+      const r = await criarConta(admin, nome, email, senha, meuNome);
       if (r.erro) return json({ erro: r.erro }, 400);
       id = r.id;
       criada = true;
     }
-    const { error } = await admin.from('acessos').insert({ dono_id: eu, visualizador_id: id });
-    if (error && error.code !== '23505') return json({ erro: error.message }, 500);
+    const { error } = await admin.from('acessos').insert({ dono_id: eu, visualizador_id: id, aceito: false });
+    if (error && error.code !== '23505') {
+      console.error('adicionar', error.message);
+      return json({ erro: 'Não foi possível enviar o convite. Tente novamente.' }, 500);
+    }
+    if (!criada && !error) {
+      await enviarEmail(
+        email,
+        `${meuNome} quer que você acompanhe os medicamentos dela`,
+        `${meuNome} convidou você para acompanhar os medicamentos dela no MedControl. Para aceitar, entre e abra Pessoas.`,
+        { texto: 'Abrir o MedControl', url: `${SITE}/usuarios` },
+      );
+    }
     return json({ ok: true, criada });
+  }
+
+  // Aceito o convite de alguém para acompanhar
+  if (corpo.acao === 'aceitar') {
+    if (!corpo.id) return json({ erro: 'Pessoa não informada.' }, 400);
+    const { error } = await admin.from('acessos').update({ aceito: true }).eq('dono_id', corpo.id).eq('visualizador_id', eu);
+    if (error) {
+      console.error('aceitar', error.message);
+      return json({ erro: 'Não foi possível aceitar o convite.' }, 500);
+    }
+    return json({ ok: true });
   }
 
   // Tira o acesso de quem me acompanha
   if (corpo.acao === 'remover') {
     if (!corpo.id) return json({ erro: 'Pessoa não informada.' }, 400);
     const { error } = await admin.from('acessos').delete().eq('dono_id', eu).eq('visualizador_id', corpo.id);
-    if (error) return json({ erro: error.message }, 500);
+    if (error) {
+      console.error('remover', error.message);
+      return json({ erro: 'Não foi possível tirar o acesso.' }, 500);
+    }
     return json({ ok: true });
   }
 
-  // Paro de acompanhar alguém
+  // Paro de acompanhar alguém (ou recuso o convite)
   if (corpo.acao === 'deixar') {
     if (!corpo.id) return json({ erro: 'Pessoa não informada.' }, 400);
     const { error } = await admin.from('acessos').delete().eq('dono_id', corpo.id).eq('visualizador_id', eu);
-    if (error) return json({ erro: error.message }, 500);
+    if (error) {
+      console.error('deixar', error.message);
+      return json({ erro: 'Não foi possível concluir.' }, 500);
+    }
     return json({ ok: true });
   }
 
   // A própria pessoa exclui a conta: apaga perfil, medicamentos, histórico, lembretes e acessos (em cascata)
   if (corpo.acao === 'excluir_conta') {
     const { error } = await admin.auth.admin.deleteUser(eu);
+    if (error) console.error('excluir_conta', error.message);
     if (error) return json({ erro: 'Não foi possível excluir a conta. Tente novamente.' }, 500);
     return json({ ok: true });
   }

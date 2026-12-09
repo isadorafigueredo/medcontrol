@@ -11,6 +11,8 @@ export async function entrar(_prev: FormState, formData: FormData): Promise<Form
 
   const supabase = createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+  if (error?.code === 'email_not_confirmed')
+    return { erro: 'Confirme seu e-mail pelo link que enviamos. Não achou? Cadastre-se de novo com o mesmo e-mail para receber outro link.' };
   if (error) return { erro: 'E-mail ou senha incorretos.' };
 
   redirect('/');

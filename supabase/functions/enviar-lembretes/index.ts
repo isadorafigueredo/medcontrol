@@ -13,6 +13,7 @@ type Medicamento = {
   dias_restantes: number;
   data_prevista_termino: string;
   validade_receita: string | null;
+  criado_em: string;
 };
 
 type Config = {
@@ -128,7 +129,7 @@ Deno.serve(async (req) => {
   }
 
   // Quem recebe os avisos de cada dono: o próprio dono e quem o acompanha
-  const { data: acessos } = await supabase.from('acessos').select('dono_id, visualizador_id');
+  const { data: acessos } = await supabase.from('acessos').select('dono_id, visualizador_id').eq('aceito', true);
   const destinatariosIds = new Map<string, Set<string>>();
   for (const dono of new Set(((meds ?? []) as Medicamento[]).map((m) => m.dono_id))) {
     destinatariosIds.set(dono, new Set([dono]));
@@ -138,7 +139,8 @@ Deno.serve(async (req) => {
   await Promise.all(
     Array.from(new Set(Array.from(destinatariosIds.values()).flatMap((s) => Array.from(s)))).map(async (id) => {
       const { data } = await supabase.auth.admin.getUserById(id);
-      if (data?.user?.email) emailDe.set(id, data.user.email);
+      // Só e-mail confirmado: ninguém recebe aviso num endereço que não provou ser seu
+      if (data?.user?.email && data.user.email_confirmed_at) emailDe.set(id, data.user.email);
     }),
   );
   const emailsDoDono = (dono: string) =>
@@ -177,35 +179,44 @@ Deno.serve(async (req) => {
       });
     }
 
-    for (const c of aplicaveis) {
-      if (c.tipo === 'estoque' && med.estoque_comprimidos > 0 && med.dias_restantes === c.dias_antes) {
-        candidatos.push({
-          dono_id: med.dono_id,
-          config_id: c.id,
-          medicamento_id: med.id,
-          tipo: 'estoque',
-          dias_antes: c.dias_antes,
-          referencia: med.data_prevista_termino,
-          assunto: `💊 ${nome} acaba em ${c.dias_antes} dia(s)`,
-          mensagem:
-            `${nome} acaba em ${c.dias_antes} dia(s), com previsão de término em ` +
-            `${dataBR(med.data_prevista_termino)}. Restam ${med.estoque_comprimidos} comprimido(s).`,
-        });
-      }
-      if (c.tipo === 'receita' && med.validade_receita && diasEntre(hoje, med.validade_receita) === c.dias_antes) {
-        candidatos.push({
-          dono_id: med.dono_id,
-          config_id: c.id,
-          medicamento_id: med.id,
-          tipo: 'receita',
-          dias_antes: c.dias_antes,
-          referencia: med.validade_receita,
-          assunto: `📄 Receita de ${nome} vence em ${c.dias_antes} dia(s)`,
-          mensagem:
-            `A receita de ${nome} vence em ${c.dias_antes} dia(s) (${dataBR(med.validade_receita)}). ` +
-            `Renove a receita ou compre o medicamento.`,
-        });
-      }
+    // Avisa quando os dias chegam ao limite ou passam dele (<=), uma vez por ciclo: assim o aviso
+    // chega mesmo se a rotina falhar um dia ou se os dias pularem (ex.: 0,5 comprimido por dia).
+    // Vários limites cruzados de uma vez: só o menor, o mais urgente.
+    const menorLimite = (tipo: Config['tipo'], dias: number) =>
+      aplicaveis.filter((c) => c.tipo === tipo && dias <= c.dias_antes).sort((a, b) => a.dias_antes - b.dias_antes)[0];
+
+    const cEstoque = med.estoque_comprimidos > 0 ? menorLimite('estoque', med.dias_restantes) : undefined;
+    if (cEstoque) {
+      candidatos.push({
+        dono_id: med.dono_id,
+        config_id: cEstoque.id,
+        medicamento_id: med.id,
+        tipo: 'estoque',
+        dias_antes: cEstoque.dias_antes,
+        // Ciclo = desde a última entrada de estoque; uma reposição reabre os avisos
+        referencia: ultimaEntrada.get(med.id) ?? med.criado_em.slice(0, 10),
+        assunto: `💊 ${nome} acaba em ${med.dias_restantes} dia(s)`,
+        mensagem:
+          `${nome} acaba em ${med.dias_restantes} dia(s), com previsão de término em ` +
+          `${dataBR(med.data_prevista_termino)}. Restam ${med.estoque_comprimidos} comprimido(s).`,
+      });
+    }
+
+    const diasReceita = med.validade_receita ? diasEntre(hoje, med.validade_receita) : -1;
+    const cReceita = diasReceita >= 0 ? menorLimite('receita', diasReceita) : undefined;
+    if (cReceita && med.validade_receita) {
+      candidatos.push({
+        dono_id: med.dono_id,
+        config_id: cReceita.id,
+        medicamento_id: med.id,
+        tipo: 'receita',
+        dias_antes: cReceita.dias_antes,
+        referencia: med.validade_receita,
+        assunto: `📄 Receita de ${nome} vence em ${diasReceita} dia(s)`,
+        mensagem:
+          `A receita de ${nome} vence em ${diasReceita} dia(s) (${dataBR(med.validade_receita)}). ` +
+          `Renove a receita ou compre o medicamento.`,
+      });
     }
   }
 

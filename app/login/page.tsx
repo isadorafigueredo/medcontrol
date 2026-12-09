@@ -11,8 +11,11 @@ import { TelaEntrada } from '@/components/TelaEntrada';
 export default function LoginPage() {
   const [estado, acao] = useFormState(entrar, undefined);
   const [contaExcluida, setContaExcluida] = useState(false);
+  const [linkInvalido, setLinkInvalido] = useState(false);
   useEffect(() => {
-    setContaExcluida(new URLSearchParams(window.location.search).get('conta') === 'excluida');
+    const busca = new URLSearchParams(window.location.search);
+    setContaExcluida(busca.get('conta') === 'excluida');
+    setLinkInvalido(busca.get('confirmacao') === 'falhou');
   }, []);
 
   return (
@@ -24,6 +27,12 @@ export default function LoginPage() {
           {contaExcluida && !estado?.erro && (
             <div role="status" className="mt-5 rounded-md bg-primary-soft px-4 py-3 font-semibold text-primary-darker">
               Sua conta e seus dados foram excluídos.
+            </div>
+          )}
+
+          {linkInvalido && !estado?.erro && (
+            <div role="alert" className="mt-5 rounded-md bg-status-vermelho-fundo px-4 py-3 font-semibold text-status-vermelho-texto">
+              Este link de confirmação expirou ou já foi usado. Tente entrar; se não der, cadastre-se de novo para receber outro link.
             </div>
           )}
 
