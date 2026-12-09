@@ -12,8 +12,8 @@ export default async function PerfilPage() {
   const { supabase, user, profile } = await getSessao();
   const [{ count: emUso }, { count: seguidores }, { count: acompanho }] = await Promise.all([
     supabase.from('medicamentos').select('id', { count: 'exact', head: true }).eq('dono_id', user.id).eq('ativo', true),
-    supabase.from('acessos').select('visualizador_id', { count: 'exact', head: true }).eq('dono_id', user.id),
-    supabase.from('acessos').select('dono_id', { count: 'exact', head: true }).eq('visualizador_id', user.id),
+    supabase.from('acessos').select('visualizador_id', { count: 'exact', head: true }).eq('dono_id', user.id).eq('aceito', true),
+    supabase.from('acessos').select('dono_id', { count: 'exact', head: true }).eq('visualizador_id', user.id).eq('aceito', true),
   ]);
   const nome = profile?.nome ?? user.email ?? '';
   const desde = (profile?.criado_em ?? user.created_at).slice(0, 10);

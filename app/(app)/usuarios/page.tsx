@@ -1,5 +1,5 @@
-import { Eye, Plus, Trash2, Users } from 'lucide-react';
-import { listarPessoas, removerPessoa, deixarDeAcompanhar, type Pessoa } from './actions';
+import { Check, Eye, Plus, Trash2, Users } from 'lucide-react';
+import { listarPessoas, removerPessoa, deixarDeAcompanhar, aceitarConvite, type Pessoa } from './actions';
 import { NovoUsuarioForm } from '@/components/NovoUsuarioForm';
 import { Avatar } from '@/components/Avatar';
 import { BotaoConfirmar } from '@/components/BotaoConfirmar';
@@ -10,12 +10,16 @@ function ListaPessoas({
   acao,
   mensagem,
   rotulo,
+  aceitar,
+  pendenteTexto,
 }: {
   pessoas: Pessoa[];
   vazio: string;
   acao: (formData: FormData) => Promise<void>;
   mensagem: (p: Pessoa) => string;
   rotulo: (p: Pessoa) => string;
+  aceitar?: (formData: FormData) => Promise<void>;
+  pendenteTexto: string;
 }) {
   if (pessoas.length === 0) return <p className="mt-4 text-base text-on-surface-variant">{vazio}</p>;
   return (
@@ -26,7 +30,20 @@ function ListaPessoas({
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{p.nome || p.email}</p>
             <p className="truncate text-sm text-on-surface-variant">{p.email}</p>
+            {p.pendente && (
+              <span className="mt-1 inline-block rounded-full bg-status-amarelo-fundo px-2 py-0.5 text-xs font-semibold text-status-amarelo-texto">
+                {pendenteTexto}
+              </span>
+            )}
           </div>
+          {p.pendente && aceitar && (
+            <form action={aceitar}>
+              <input type="hidden" name="id" value={p.id} />
+              <button type="submit" className="btn-primario">
+                <Check className="h-5 w-5" aria-hidden /> Aceitar
+              </button>
+            </form>
+          )}
           <form action={acao}>
             <input type="hidden" name="id" value={p.id} />
             <BotaoConfirmar
@@ -73,6 +90,7 @@ export default async function PessoasPage() {
           acao={removerPessoa}
           mensagem={(p) => `Tirar o acesso de ${p.nome || p.email}? A pessoa deixa de ver seus medicamentos.`}
           rotulo={(p) => `Tirar acesso de ${p.nome || p.email}`}
+          pendenteTexto="Aguardando aceite"
         />
       </section>
 
@@ -86,8 +104,14 @@ export default async function PessoasPage() {
             pessoas={acompanho}
             vazio=""
             acao={deixarDeAcompanhar}
-            mensagem={(p) => `Deixar de acompanhar ${p.nome || p.email}? Você para de ver os medicamentos e de receber os lembretes.`}
-            rotulo={(p) => `Deixar de acompanhar ${p.nome || p.email}`}
+            mensagem={(p) =>
+              p.pendente
+                ? `Recusar o convite de ${p.nome || p.email}?`
+                : `Deixar de acompanhar ${p.nome || p.email}? Você para de ver os medicamentos e de receber os lembretes.`
+            }
+            rotulo={(p) => (p.pendente ? `Recusar convite de ${p.nome || p.email}` : `Deixar de acompanhar ${p.nome || p.email}`)}
+            aceitar={aceitarConvite}
+            pendenteTexto="Convidou você para acompanhar"
           />
         </section>
       )}

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { getSessao } from '@/lib/auth';
 import type { FormState } from '@/types';
 
-export type Pessoa = { id: string; nome: string; email: string; avatar: string | null };
+export type Pessoa = { id: string; nome: string; email: string; avatar: string | null; pendente: boolean };
 
 type Resposta = { erro?: string; ok?: boolean; criada?: boolean; seguidores?: Pessoa[]; acompanho?: Pessoa[] };
 
@@ -36,13 +36,19 @@ export async function adicionarPessoa(_prev: FormState, formData: FormData): Pro
   revalidatePath('/usuarios');
   return {
     ok: r.criada
-      ? 'Pessoa adicionada. Envie a ela o endereço do site, o e-mail e a senha.'
-      : 'Pessoa adicionada. Ela já tinha conta e agora vê seus medicamentos.',
+      ? 'Convite enviado. A pessoa recebe um e-mail para confirmar o endereço; passe a senha a ela. Depois de entrar, ela aceita o convite em Pessoas.'
+      : 'Convite enviado. Quando a pessoa aceitar em Pessoas, ela passa a ver seus medicamentos.',
   };
 }
 
 export async function removerPessoa(formData: FormData) {
   await chamar({ acao: 'remover', id: String(formData.get('id')) });
+  revalidatePath('/usuarios');
+  revalidatePath('/');
+}
+
+export async function aceitarConvite(formData: FormData) {
+  await chamar({ acao: 'aceitar', id: String(formData.get('id')) });
   revalidatePath('/usuarios');
   revalidatePath('/');
 }

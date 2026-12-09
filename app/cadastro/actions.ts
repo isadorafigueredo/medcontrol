@@ -1,6 +1,5 @@
 'use server';
 
-import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import type { FormState } from '@/types';
 
@@ -25,7 +24,5 @@ export async function cadastrar(_prev: FormState, formData: FormData): Promise<F
     return { erro: (detalhe?.erro as string) ?? 'Não foi possível criar a conta. Tente novamente.' };
   }
 
-  const { error: erroLogin } = await supabase.auth.signInWithPassword({ email, password: senha });
-  if (erroLogin) return { erro: 'Conta criada. Entre com seu e-mail e senha na tela de login.' };
-  redirect('/');
+  return { ok: `Enviamos um link de confirmação para ${email}. Abra o e-mail e clique em "Confirmar e-mail" para ativar sua conta.` };
 }

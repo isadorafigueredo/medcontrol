@@ -37,7 +37,7 @@ export async function updateSession(request: NextRequest) {
 
   const caminho = request.nextUrl.pathname;
   // Páginas abertas a todos, com ou sem login
-  if (caminho.startsWith('/privacidade')) return response;
+  if (caminho.startsWith('/privacidade') || caminho.startsWith('/auth/')) return response;
   const naLogin = caminho.startsWith('/login') || caminho.startsWith('/cadastro');
   if (!user && !naLogin) {
     const url = request.nextUrl.clone();
