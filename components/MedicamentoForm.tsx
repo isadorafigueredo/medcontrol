@@ -96,6 +96,7 @@ export function MedicamentoForm({ med }: { med?: Medicamento }) {
             type="number"
             inputMode="numeric"
             min={1}
+            max={1000}
             step={1}
             required
             value={porCartela}

@@ -61,6 +61,7 @@ export function AcoesEstoque({ med, inicial }: { med: Medicamento; inicial: Pain
           <input type="hidden" name="id" value={med.id} />
           <input type="hidden" name="tipo" value={painel} />
           <input type="hidden" name="comprimidos_por_cartela" value={med.comprimidos_por_cartela} />
+          <input type="hidden" name="estoque_atual" value={med.estoque_comprimidos} />
 
           {painel === 'reposicao' ? (
             <>

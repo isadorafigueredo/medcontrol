@@ -98,8 +98,10 @@ function nomeCompleto(m: MedParaMensagem): string {
   return m.dosagem ? `${m.nome} ${dosagemBR(m.dosagem)}` : m.nome;
 }
 
-/** Texto para pedir ajuda aos amigos quando um medicamento está faltando. */
-export function mensagemFalta(m: MedParaMensagem): string {
+/** Texto para pedir ajuda aos amigos quando um medicamento está faltando. Com `dono`, o remédio é de outra pessoa. */
+export function mensagemFalta(m: MedParaMensagem, dono?: string): string {
+  if (dono)
+    return `Oi! ${dono} está precisando de *${nomeCompleto(m)}*: o estoque ${situacao(m)}. Alguém tem ou pode ajudar a conseguir? 🙏`;
   return `Oi! Estou precisando de *${nomeCompleto(m)}*: meu estoque ${situacao(m)}. Alguém tem ou pode me ajudar a conseguir? 🙏`;
 }
 

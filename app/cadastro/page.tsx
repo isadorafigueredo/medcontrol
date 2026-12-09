@@ -37,7 +37,7 @@ export default function CadastroPage() {
           <form action={acao} className="mt-6 space-y-5">
             <div>
               <label htmlFor="nome" className="rotulo">Seu nome</label>
-              <input id="nome" name="nome" autoComplete="name" required className="campo" />
+              <input id="nome" name="nome" autoComplete="name" required maxLength={80} className="campo" />
             </div>
             <div>
               <label htmlFor="email" className="rotulo">E-mail</label>

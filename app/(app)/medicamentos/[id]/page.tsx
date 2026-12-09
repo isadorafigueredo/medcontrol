@@ -79,7 +79,7 @@ export default async function DetalhesPage({
             </p>
           </div>
           {med.status_alerta !== 'verde' && (
-            <BotaoCompartilhar texto={mensagemFalta(med)} rotulo="Pedir ajuda" className="btn-secundario shrink-0" />
+            <BotaoCompartilhar texto={mensagemFalta(med, podeEditar ? undefined : dono?.nome ?? 'Uma pessoa')} rotulo="Pedir ajuda" className="btn-secundario shrink-0" />
           )}
         </div>
 

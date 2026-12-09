@@ -25,7 +25,7 @@ export function NovoUsuarioForm() {
 
       <div>
         <label htmlFor="nome" className="rotulo">Nome</label>
-        <input id="nome" name="nome" placeholder="Ex.: Maria" className="campo" />
+        <input id="nome" name="nome" placeholder="Ex.: Maria" maxLength={80} className="campo" />
       </div>
       <div>
         <label htmlFor="email" className="rotulo">E-mail</label>

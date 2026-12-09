@@ -5,7 +5,7 @@ import { BotaoCompartilhar } from './BotaoCompartilhar';
 import { STATUS_INFO, dosagemBR, mensagemFalta, numeroBR, plural } from '@/lib/format';
 import type { MedicamentoStatus } from '@/types';
 
-export function MedicamentoCard({ med, podeEditar }: { med: MedicamentoStatus; podeEditar: boolean }) {
+export function MedicamentoCard({ med, podeEditar, dono }: { med: MedicamentoStatus; podeEditar: boolean; dono?: string }) {
   const info = STATUS_INFO[med.status_alerta];
   const urgente = med.status_alerta === 'critico' || med.status_alerta === 'vermelho';
 
@@ -40,7 +40,7 @@ export function MedicamentoCard({ med, podeEditar }: { med: MedicamentoStatus; p
 
       <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
         {med.status_alerta !== 'verde' && (
-          <BotaoCompartilhar texto={mensagemFalta(med)} className="btn-secundario w-full sm:w-auto" />
+          <BotaoCompartilhar texto={mensagemFalta(med, dono)} className="btn-secundario w-full sm:w-auto" />
         )}
         {podeEditar && urgente ? (
           <Link

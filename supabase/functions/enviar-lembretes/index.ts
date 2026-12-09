@@ -75,11 +75,15 @@ function html(assunto: string, mensagem: string): string {
 </div>`;
 }
 
+const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 async function enviarEmail(para: string[], assunto: string, mensagem: string): Promise<boolean> {
-  if (para.length === 0) return false;
-  // Um e-mail separado por pessoa: ninguém vê o endereço dos outros
-  const resultados = await Promise.all(para.map((email) => enviarUm(email, assunto, mensagem)));
-  return resultados.some(Boolean);
+  // Um e-mail separado por pessoa (ninguém vê o endereço dos outros), um de cada vez:
+  // o Resend recusa (429) mais de ~2 envios por segundo.
+  // shortcut: ~0,6 s por e-mail; acima de ~200 e-mails por dia a função passa do tempo: aí usar /emails/batch
+  let algum = false;
+  for (const email of para) if (await enviarUm(email, assunto, mensagem)) algum = true;
+  return algum;
 }
 
 async function enviarUm(para: string, assunto: string, mensagem: string): Promise<boolean> {
@@ -88,17 +92,23 @@ async function enviarUm(para: string, assunto: string, mensagem: string): Promis
     console.error('RESEND_API_KEY não configurada');
     return false;
   }
-  const resp = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${chave}` },
-    body: JSON.stringify({
-      from: Deno.env.get('EMAIL_REMETENTE') ?? 'MedControl <onboarding@resend.dev>',
-      to: [para],
-      subject: assunto,
-      text: `${mensagem}\n\n${SITE}`,
-      html: html(assunto, mensagem),
-    }),
-  });
+  let resp: Response | undefined;
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    await pausa(tentativa === 0 ? 600 : 2000);
+    resp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${chave}` },
+      body: JSON.stringify({
+        from: Deno.env.get('EMAIL_REMETENTE') ?? 'MedControl <onboarding@resend.dev>',
+        to: [para],
+        subject: assunto,
+        text: `${mensagem}\n\n${SITE}`,
+        html: html(assunto, mensagem),
+      }),
+    });
+    if (resp.status !== 429) break;
+  }
+  resp = resp!;
   if (!resp.ok) console.error('Falha no e-mail para', para, resp.status, await resp.text());
   return resp.ok;
 }
@@ -218,9 +228,10 @@ Deno.serve(async (req) => {
         dias_antes: cEstoque.dias_antes,
         // Ciclo = desde a última entrada de estoque; uma reposição reabre os avisos
         referencia: ultimaEntrada.get(med.id) ?? med.criado_em.slice(0, 10),
-        assunto: `💊 ${nome} acaba em ${med.dias_restantes} dia(s)`,
+        assunto: med.dias_restantes <= 0 ? `💊 ${nome} acaba hoje` : `💊 ${nome} acaba em ${med.dias_restantes} dia(s)`,
         mensagem:
-          `${nome} acaba em ${med.dias_restantes} dia(s), com previsão de término em ` +
+          (med.dias_restantes <= 0 ? `${nome} acaba hoje` : `${nome} acaba em ${med.dias_restantes} dia(s)`) +
+          `, com previsão de término em ` +
           `${dataBR(med.data_prevista_termino)}. Restam ${med.estoque_comprimidos} comprimido(s).`,
       });
     }
