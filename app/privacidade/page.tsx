@@ -121,7 +121,7 @@ export default function PrivacidadePage() {
                 <><strong>Histórico de estoque:</strong> descontos automáticos, reposições e ajustes, com data e hora.</>,
                 <><strong>Configurações de lembretes:</strong> com quantos dias de antecedência você quer ser avisado e o registro dos avisos já enviados.</>,
                 <><strong>Pessoas que acompanham você:</strong> a ligação entre a sua conta e as contas que você convidou para ver seus medicamentos, e se cada convite já foi aceito.</>,
-                <><strong>Registro de e-mails de cadastro, convite e recuperação de senha:</strong> o endereço e a hora de cada um desses e-mails enviados, para impedir envios em excesso. Fica guardado por no máximo 2 dias.</>,
+                <><strong>Registro de e-mails de cadastro, convite e recuperação de senha:</strong> o endereço e a hora de cada um desses e-mails enviados e, para os convites, qual conta convidou, para impedir envios em excesso. Fica guardado por no máximo 2 dias.</>,
                 <><strong>Preferências de perfil:</strong> o avatar escolhido entre as artes do MedControl. Não pedimos nem guardamos fotos.</>,
                 <><strong>Dados técnicos:</strong> para manter o serviço seguro e funcionando, os provedores de hospedagem registram automaticamente informações como endereço IP, data e hora de acesso e tipo de navegador.</>,
               ]}

@@ -85,7 +85,8 @@ export default async function LembretesPage() {
   const { supabase, user } = await getSessao();
   const [{ data: configs }, { data: meds }] = await Promise.all([
     supabase.from('lembretes_config').select('*').order('dias_antes', { ascending: false }),
-    supabase.from('medicamentos').select('id, nome').eq('dono_id', user.id).eq('ativo', true).order('nome'),
+    // Todos os nomes (lembrete de remédio desativado também mostra o nome); na escolha, só os ativos
+    supabase.from('medicamentos').select('id, nome, ativo').eq('dono_id', user.id).order('nome'),
   ]);
   const lista = (configs ?? []) as LembreteConfig[];
   const nomes = new Map((meds ?? []).map((m) => [m.id, m.nome]));
@@ -139,7 +140,7 @@ export default async function LembretesPage() {
         <ListaLembretes tipo="receita" lembretes={lista.filter((l) => l.tipo === 'receita')} nomes={nomes} />
       </section>
 
-      <NovoLembreteForm medicamentos={meds ?? []} />
+      <NovoLembreteForm medicamentos={(meds ?? []).filter((m) => m.ativo)} />
     </>
   );
 }

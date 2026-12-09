@@ -11,11 +11,11 @@ import { TelaEntrada } from '@/components/TelaEntrada';
 export default function LoginPage() {
   const [estado, acao] = useFormState(entrar, undefined);
   const [contaExcluida, setContaExcluida] = useState(false);
-  const [linkInvalido, setLinkInvalido] = useState(false);
+  const [linkInvalido, setLinkInvalido] = useState<'senha' | 'cadastro' | null>(null);
   useEffect(() => {
     const busca = new URLSearchParams(window.location.search);
     setContaExcluida(busca.get('conta') === 'excluida');
-    setLinkInvalido(busca.get('confirmacao') === 'falhou');
+    if (busca.get('confirmacao') === 'falhou') setLinkInvalido(busca.get('tipo') === 'senha' ? 'senha' : 'cadastro');
   }, []);
 
   return (
@@ -32,7 +32,9 @@ export default function LoginPage() {
 
           {linkInvalido && !estado?.erro && (
             <div role="alert" className="mt-5 rounded-md bg-status-vermelho-fundo px-4 py-3 font-semibold text-status-vermelho-texto">
-              Este link de confirmação expirou ou já foi usado. Tente entrar; se não der, cadastre-se de novo para receber outro link.
+              {linkInvalido === 'senha'
+                ? 'Este link expirou ou já foi usado. Clique em "Esqueci minha senha" para receber um novo.'
+                : 'Este link de confirmação expirou ou já foi usado. Tente entrar; se não der, cadastre-se de novo para receber outro link.'}
             </div>
           )}
 
