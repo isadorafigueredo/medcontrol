@@ -3,6 +3,7 @@ import { listarPessoas, removerPessoa, deixarDeAcompanhar, aceitarConvite, type 
 import { NovoUsuarioForm } from '@/components/NovoUsuarioForm';
 import { Avatar } from '@/components/Avatar';
 import { BotaoConfirmar } from '@/components/BotaoConfirmar';
+import { BotaoEnviar } from '@/components/BotaoEnviar';
 
 function ListaPessoas({
   pessoas,
@@ -39,9 +40,9 @@ function ListaPessoas({
           {p.pendente && aceitar && (
             <form action={aceitar}>
               <input type="hidden" name="id" value={p.id} />
-              <button type="submit" className="btn-primario">
+              <BotaoEnviar className="btn-primario" pendente="Aceitando...">
                 <Check className="h-5 w-5" aria-hidden /> Aceitar
-              </button>
+              </BotaoEnviar>
             </form>
           )}
           <form action={acao}>

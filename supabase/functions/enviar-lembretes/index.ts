@@ -252,6 +252,23 @@ Deno.serve(async (req) => {
           `Renove a receita ou compre o medicamento.`,
       });
     }
+
+    // Receita venceu: um aviso por validade, se a pessoa tem algum lembrete de receita ligado.
+    // Só até 7 dias depois do vencimento, para não disparar avisos de receitas vencidas há meses.
+    if (med.validade_receita && diasReceita < 0 && diasReceita >= -7 && aplicaveis.some((c) => c.tipo === 'receita')) {
+      candidatos.push({
+        dono_id: med.dono_id,
+        config_id: null,
+        medicamento_id: med.id,
+        tipo: 'receita_vencida',
+        dias_antes: 0,
+        referencia: med.validade_receita,
+        assunto: `📄 Receita de ${nome} venceu`,
+        mensagem:
+          `A receita de ${nome} venceu em ${dataBR(med.validade_receita)}. ` +
+          `Renove a receita e atualize a nova validade no MedControl.`,
+      });
+    }
   }
 
   // Remove duplicados (configuração geral e específica com os mesmos dias)
