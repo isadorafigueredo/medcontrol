@@ -37,6 +37,18 @@ type Lembrete = {
 
 const SITE = 'https://medicamentocontrol.com.br';
 
+// O Supabase devolve no máximo 1000 linhas por consulta: busca tudo em páginas
+type Pagina<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
+async function todas<T>(pagina: (de: number, ate: number) => Pagina<T>): Promise<T[]> {
+  const tudo: T[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await pagina(de, de + 999);
+    if (error) throw new Error(error.message);
+    tudo.push(...(data ?? []));
+    if ((data ?? []).length < 1000) return tudo;
+  }
+}
+
 function hojeSaoPaulo(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 }
@@ -108,12 +120,30 @@ Deno.serve(async (req) => {
   const hoje = hojeSaoPaulo();
   const corpo = await req.json().catch(() => ({}));
 
-  const [{ data: meds, error: e1 }, { data: configs, error: e2 }] = await Promise.all([
-    supabase.from('medicamentos_status').select('*').eq('ativo', true),
-    supabase.from('lembretes_config').select('*').eq('ativo', true),
-  ]);
-  if (e1 || e2) {
-    return Response.json({ erro: (e1 ?? e2)!.message }, { status: 500 });
+  let meds: Medicamento[], configs: Config[], acessos: { dono_id: string; visualizador_id: string }[];
+  let entradas: { medicamento_id: string; criado_em: string }[];
+  try {
+    [meds, configs, acessos, entradas] = await Promise.all([
+      todas<Medicamento>((de, ate) => supabase.from('medicamentos_status').select('*').eq('ativo', true).order('id').range(de, ate)),
+      todas<Config>((de, ate) => supabase.from('lembretes_config').select('*').eq('ativo', true).order('id').range(de, ate)),
+      todas((de, ate) =>
+        supabase.from('acessos').select('dono_id, visualizador_id').eq('aceito', true).order('dono_id').order('visualizador_id').range(de, ate),
+      ),
+      // Data da última entrada de estoque, para não repetir avisos dentro do mesmo ciclo
+      todas((de, ate) =>
+        supabase
+          .from('ajustes_estoque')
+          .select('medicamento_id, criado_em')
+          .neq('tipo', 'desconto_automatico')
+          .gt('quantidade', 0)
+          .order('criado_em', { ascending: false })
+          .order('id')
+          .range(de, ate),
+      ),
+    ]);
+  } catch (e) {
+    console.error('Falha ao carregar dados', (e as Error).message);
+    return Response.json({ erro: (e as Error).message }, { status: 500 });
   }
 
   // Modo de teste: envia só para o e-mail informado
@@ -129,12 +159,11 @@ Deno.serve(async (req) => {
   }
 
   // Quem recebe os avisos de cada dono: o próprio dono e quem o acompanha
-  const { data: acessos } = await supabase.from('acessos').select('dono_id, visualizador_id').eq('aceito', true);
   const destinatariosIds = new Map<string, Set<string>>();
-  for (const dono of new Set(((meds ?? []) as Medicamento[]).map((m) => m.dono_id))) {
+  for (const dono of new Set(meds.map((m) => m.dono_id))) {
     destinatariosIds.set(dono, new Set([dono]));
   }
-  for (const a of acessos ?? []) destinatariosIds.get(a.dono_id)?.add(a.visualizador_id);
+  for (const a of acessos) destinatariosIds.get(a.dono_id)?.add(a.visualizador_id);
   const emailDe = new Map<string, string>();
   await Promise.all(
     Array.from(new Set(Array.from(destinatariosIds.values()).flatMap((s) => Array.from(s)))).map(async (id) => {
@@ -146,23 +175,16 @@ Deno.serve(async (req) => {
   const emailsDoDono = (dono: string) =>
     Array.from(destinatariosIds.get(dono) ?? []).map((id) => emailDe.get(id)).filter((e): e is string => !!e);
 
-  // Data da última entrada de estoque, para não repetir o aviso de estoque zerado todo dia
-  const { data: entradas } = await supabase
-    .from('ajustes_estoque')
-    .select('medicamento_id, criado_em')
-    .neq('tipo', 'desconto_automatico')
-    .gt('quantidade', 0)
-    .order('criado_em', { ascending: false });
   const ultimaEntrada = new Map<string, string>();
-  for (const e of entradas ?? []) {
+  for (const e of entradas) {
     if (!ultimaEntrada.has(e.medicamento_id)) ultimaEntrada.set(e.medicamento_id, e.criado_em.slice(0, 10));
   }
 
   const candidatos: Lembrete[] = [];
-  for (const med of (meds ?? []) as Medicamento[]) {
+  for (const med of meds) {
     const dose = (med.dosagem ?? '').trim();
     const nome = dose ? `${med.nome} ${/^\d+([.,]\d+)?$/.test(dose) ? `${dose} mg` : dose}` : med.nome;
-    const aplicaveis = ((configs ?? []) as Config[]).filter(
+    const aplicaveis = configs.filter(
       (c) => c.dono_id === med.dono_id && (c.medicamento_id === null || c.medicamento_id === med.id),
     );
 
@@ -173,7 +195,8 @@ Deno.serve(async (req) => {
         medicamento_id: med.id,
         tipo: 'estoque_zerado',
         dias_antes: 0,
-        referencia: ultimaEntrada.get(med.id) ?? hoje,
+        // Sem entrada (cadastrado com 0 cartelas): usa a data de cadastro, para não repetir todo dia
+        referencia: ultimaEntrada.get(med.id) ?? med.criado_em.slice(0, 10),
         assunto: `🚨 ${nome}: estoque acabou`,
         mensagem: `O estoque de ${nome} acabou. Faça a reposição o quanto antes.`,
       });
