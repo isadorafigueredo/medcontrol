@@ -28,8 +28,10 @@ export function BotaoCompartilhar({
         if ((e as Error).name === 'AbortError') return; // pessoa cancelou
       }
     }
-    const janela = window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
-    if (!janela && navigator.clipboard) {
+    // Sem 'noopener' no window.open: com ele o navegador sempre devolve null e o app achava que a janela foi bloqueada
+    const janela = window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+    if (janela) janela.opener = null;
+    else if (navigator.clipboard) {
       await navigator.clipboard.writeText(texto);
       setCopiado(true);
       setTimeout(() => setCopiado(false), 3000);
