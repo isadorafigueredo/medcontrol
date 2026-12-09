@@ -17,5 +17,6 @@ export async function confirmarEmail(formData: FormData) {
     // Convite e recuperação levam a criar a senha; cadastro vai direto ao painel
     if (!error) redirect(tipo === 'invite' || tipo === 'recovery' ? '/definir-senha' : '/');
   }
-  redirect('/login?confirmacao=falhou');
+  // O tipo diz à tela de login como pedir um link novo
+  redirect(`/login?confirmacao=falhou&tipo=${tipo === 'invite' || tipo === 'recovery' ? 'senha' : 'cadastro'}`);
 }

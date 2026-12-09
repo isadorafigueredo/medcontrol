@@ -9,6 +9,7 @@ export async function salvarNome(_prev: FormState, formData: FormData): Promise<
   const nome = String(formData.get('nome') ?? '').trim();
   if (!nome) return { erro: 'Informe o seu nome.' };
   if (nome.length > 80) return { erro: 'Nome muito longo.' };
+  if (/https?:|www\.|@|\.(com|net|org|br|io|ly|me|xyz|info|app|site)\b/i.test(nome)) return { erro: 'O nome não pode ter links nem e-mails.' };
   const { supabase, user } = await getSessao();
   const { error } = await supabase.from('profiles').update({ nome }).eq('id', user.id);
   if (error) return { erro: 'Não foi possível salvar. Tente novamente.' };
@@ -29,7 +30,9 @@ export async function trocarSenha(_prev: FormState, formData: FormData): Promise
     const igual = /different|same/i.test(error.message);
     return { erro: igual ? 'A nova senha precisa ser diferente da atual.' : 'Não foi possível trocar a senha. Tente novamente.' };
   }
-  return { ok: 'Senha trocada. Use a nova senha no próximo acesso.' };
+  // Senha nova derruba os outros aparelhos (se alguém sabia a senha antiga, perde o acesso); este continua
+  await supabase.auth.signOut({ scope: 'others' });
+  return { ok: 'Senha trocada. Os outros aparelhos foram desconectados.' };
 }
 
 export async function salvarAvatar(avatar: string | null): Promise<FormState> {

@@ -23,5 +23,7 @@ export async function definirSenha(_prev: FormState, formData: FormData): Promis
 
   const { error } = await supabase.auth.updateUser({ password: senha });
   if (error) return { erro: /different|same/i.test(error.message) ? 'A nova senha precisa ser diferente da atual.' : 'Não foi possível salvar a senha. Tente novamente.' };
+  // Senha nova derruba os outros aparelhos; este continua
+  await supabase.auth.signOut({ scope: 'others' });
   redirect('/');
 }
