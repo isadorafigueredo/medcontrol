@@ -6,16 +6,18 @@ import type { FormState } from '@/types';
 
 export async function alternarLembrete(formData: FormData) {
   const { supabase } = await getSessao();
-  await supabase
+  const { error } = await supabase
     .from('lembretes_config')
     .update({ ativo: formData.get('ativo') !== 'true' })
     .eq('id', String(formData.get('id')));
+  if (error) throw new Error('Não foi possível ligar ou desligar o lembrete.');
   revalidatePath('/lembretes');
 }
 
 export async function removerLembrete(formData: FormData) {
   const { supabase } = await getSessao();
-  await supabase.from('lembretes_config').delete().eq('id', String(formData.get('id')));
+  const { error } = await supabase.from('lembretes_config').delete().eq('id', String(formData.get('id')));
+  if (error) throw new Error('Não foi possível remover o lembrete.');
   revalidatePath('/lembretes');
 }
 

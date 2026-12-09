@@ -30,31 +30,33 @@ export async function adicionarPessoa(_prev: FormState, formData: FormData): Pro
     acao: 'adicionar',
     nome: String(formData.get('nome') ?? ''),
     email: String(formData.get('email') ?? ''),
-    senha: String(formData.get('senha') ?? ''),
   });
   if (r.erro) return { erro: r.erro };
   revalidatePath('/usuarios');
   return {
     ok: r.criada
-      ? 'Convite enviado. A pessoa recebe um e-mail para confirmar o endereço; passe a senha a ela. Depois de entrar, ela aceita o convite em Pessoas.'
+      ? 'Convite enviado. A pessoa recebe um e-mail para criar a própria senha e, depois, aceita o convite em Pessoas.'
       : 'Convite enviado. Quando a pessoa aceitar em Pessoas, ela passa a ver seus medicamentos.',
   };
 }
 
 export async function removerPessoa(formData: FormData) {
-  await chamar({ acao: 'remover', id: String(formData.get('id')) });
+  const r = await chamar({ acao: 'remover', id: String(formData.get('id')) });
+  if (r.erro) throw new Error(r.erro);
   revalidatePath('/usuarios');
   revalidatePath('/');
 }
 
 export async function aceitarConvite(formData: FormData) {
-  await chamar({ acao: 'aceitar', id: String(formData.get('id')) });
+  const r = await chamar({ acao: 'aceitar', id: String(formData.get('id')) });
+  if (r.erro) throw new Error(r.erro);
   revalidatePath('/usuarios');
   revalidatePath('/');
 }
 
 export async function deixarDeAcompanhar(formData: FormData) {
-  await chamar({ acao: 'deixar', id: String(formData.get('id')) });
+  const r = await chamar({ acao: 'deixar', id: String(formData.get('id')) });
+  if (r.erro) throw new Error(r.erro);
   revalidatePath('/usuarios');
   revalidatePath('/');
 }
