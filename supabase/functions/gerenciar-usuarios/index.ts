@@ -15,7 +15,26 @@ function escapar(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 }
 
-async function enviarEmail(para: string, assunto: string, mensagem: string, botao: { texto: string; url: string }) {
+// Freia abuso: no máximo 1 e-mail por minuto e 5 por dia para o mesmo endereço, e 200 por hora no total
+async function limiteEnvio(admin: SupabaseClient, email: string): Promise<string | null> {
+  const umDia = new Date(Date.now() - 86_400_000).toISOString();
+  const umaHora = new Date(Date.now() - 3_600_000).toISOString();
+  const [{ data: recentes, error: e1 }, { count: naHora, error: e2 }] = await Promise.all([
+    admin.from('envios_email').select('enviado_em').eq('email', email).gt('enviado_em', umDia).order('enviado_em', { ascending: false }),
+    admin.from('envios_email').select('id', { count: 'exact', head: true }).gt('enviado_em', umaHora),
+  ]);
+  if (e1 || e2) {
+    console.error('limiteEnvio', (e1 ?? e2)!.message);
+    return 'Não foi possível enviar o e-mail agora. Tente novamente.';
+  }
+  if ((recentes ?? []).length >= 5) return 'Muitos e-mails enviados para este endereço hoje. Tente de novo amanhã.';
+  if (recentes?.[0] && Date.now() - Date.parse(recentes[0].enviado_em) < 60_000)
+    return 'Aguarde um minuto antes de pedir outro e-mail.';
+  if ((naHora ?? 0) >= 200) return 'Muitos pedidos agora. Tente de novo em alguns minutos.';
+  return null;
+}
+
+async function enviarEmail(admin: SupabaseClient, para: string, assunto: string, mensagem: string, botao: { texto: string; url: string }) {
   const chave = Deno.env.get('RESEND_API_KEY');
   if (!chave) {
     console.error('RESEND_API_KEY não configurada');
@@ -38,6 +57,7 @@ async function enviarEmail(para: string, assunto: string, mensagem: string, bota
     }),
   });
   if (!resp.ok) console.error('Falha no e-mail', resp.status, await resp.text());
+  else await admin.from('envios_email').insert({ email: para });
   return resp.ok;
 }
 
@@ -48,6 +68,8 @@ async function criarConta(admin: SupabaseClient, nome: string, email: string, se
   if (!nome) return { erro: 'Informe o nome.' };
   if (!EMAIL_VALIDO.test(email)) return { erro: 'E-mail inválido.' };
   if (senha.length < 6) return { erro: 'A senha precisa ter pelo menos 6 caracteres.' };
+  const bloqueio = await limiteEnvio(admin, email);
+  if (bloqueio) return { erro: bloqueio };
 
   let id: string;
   let link: string;
@@ -73,10 +95,11 @@ async function criarConta(admin: SupabaseClient, nome: string, email: string, se
   }
 
   const ok = await enviarEmail(
+    admin,
     email,
     convidadoPor ? `${convidadoPor} convidou você para o MedControl` : 'Confirme seu e-mail no MedControl',
     convidadoPor
-      ? `${convidadoPor} criou uma conta para você acompanhar os medicamentos dela. Confirme seu e-mail e entre com a senha que ela vai te passar. Depois, aceite o convite em Pessoas.`
+      ? `${convidadoPor} criou uma conta para você acompanhar os medicamentos que cadastrou no MedControl. Confirme seu e-mail e entre com a senha que essa pessoa vai te passar. Depois, aceite o convite em Pessoas.`
       : `Olá, ${nome}! Falta só confirmar seu e-mail para começar a usar o MedControl.`,
     { texto: 'Confirmar e-mail', url: link },
   );
@@ -189,11 +212,12 @@ Deno.serve(async (req) => {
       console.error('adicionar', error.message);
       return json({ erro: 'Não foi possível enviar o convite. Tente novamente.' }, 500);
     }
-    if (!criada && !error) {
+    if (!criada && !error && !(await limiteEnvio(admin, email))) {
       await enviarEmail(
+        admin,
         email,
-        `${meuNome} quer que você acompanhe os medicamentos dela`,
-        `${meuNome} convidou você para acompanhar os medicamentos dela no MedControl. Para aceitar, entre e abra Pessoas.`,
+        `${meuNome} quer compartilhar os medicamentos com você`,
+        `${meuNome} convidou você para acompanhar, no MedControl, os medicamentos que cadastrou. Para aceitar, entre e abra Pessoas.`,
         { texto: 'Abrir o MedControl', url: `${SITE}/usuarios` },
       );
     }
