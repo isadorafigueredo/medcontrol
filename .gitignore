@@ -5,3 +5,10 @@ out
 .env
 *.tsbuildinfo
 .DS_Store
+
+# Ferramentas de agente e cache do Supabase CLI (ficam só na máquina)
+.agents/
+skills-lock.json
+.mcp.json
+supabase/.temp/
+HANDOFF-*.md
