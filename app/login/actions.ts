@@ -20,6 +20,7 @@ export async function entrar(_prev: FormState, formData: FormData): Promise<Form
 
 export async function sair() {
   const supabase = createClient();
-  await supabase.auth.signOut();
+  // Só este aparelho: os outros continuam conectados
+  await supabase.auth.signOut({ scope: 'local' });
   redirect('/login');
 }

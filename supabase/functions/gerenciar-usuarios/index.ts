@@ -64,7 +64,7 @@ async function enviarEmail(admin: SupabaseClient, para: string, assunto: string,
 // Cria a conta sem confirmar o e-mail e manda o link de confirmação. Só quem abre o link
 // (o dono do endereço) consegue entrar. Se a conta existe mas nunca foi confirmada,
 // troca a senha e reenvia o link: assim ninguém "segura" o e-mail de outra pessoa.
-async function criarConta(admin: SupabaseClient, nome: string, email: string, senha: string, convidadoPor?: string) {
+async function criarConta(admin: SupabaseClient, nome: string, email: string, senha: string) {
   if (!nome) return { erro: 'Informe o nome.' };
   if (!EMAIL_VALIDO.test(email)) return { erro: 'E-mail inválido.' };
   if (senha.length < 6) return { erro: 'A senha precisa ter pelo menos 6 caracteres.' };
@@ -97,25 +97,45 @@ async function criarConta(admin: SupabaseClient, nome: string, email: string, se
   const ok = await enviarEmail(
     admin,
     email,
-    convidadoPor ? `${convidadoPor} convidou você para o MedControl` : 'Confirme seu e-mail no MedControl',
-    convidadoPor
-      ? `${convidadoPor} criou uma conta para você acompanhar os medicamentos que cadastrou no MedControl. Confirme seu e-mail e entre com a senha que essa pessoa vai te passar. Depois, aceite o convite em Pessoas.`
-      : `Olá, ${nome}! Falta só confirmar seu e-mail para começar a usar o MedControl.`,
+    'Confirme seu e-mail no MedControl',
+    `Olá, ${nome}! Falta só confirmar seu e-mail para começar a usar o MedControl.`,
     { texto: 'Confirmar e-mail', url: link },
   );
   if (!ok) return { erro: 'Não foi possível enviar o e-mail de confirmação. Tente novamente.' };
   return { id };
 }
 
+// Conta nova para quem foi convidado: sem senha. O link do e-mail confirma o endereço
+// e leva a pessoa a criar a própria senha (quem convida nunca conhece a senha).
+async function convidarNovaConta(admin: SupabaseClient, nome: string, email: string, convidadoPor: string) {
+  if (!nome) return { erro: 'Informe o nome da pessoa.' };
+  const bloqueio = await limiteEnvio(admin, email);
+  if (bloqueio) return { erro: bloqueio };
+  const convite = await admin.auth.admin.generateLink({ type: 'invite', email, options: { data: { nome } } });
+  if (convite.error) {
+    console.error('generateLink invite', convite.error.message);
+    return { erro: 'Não foi possível criar o convite. Tente novamente.' };
+  }
+  const ok = await enviarEmail(
+    admin,
+    email,
+    `${convidadoPor} convidou você para o MedControl`,
+    `${convidadoPor} convidou você para acompanhar, no MedControl, os medicamentos que cadastrou. Clique no botão para criar sua senha e entrar. Depois, aceite o convite em Pessoas.`,
+    { texto: 'Criar minha senha', url: `${SITE}/auth/confirmar?token_hash=${convite.data.properties.hashed_token}&type=invite` },
+  );
+  if (!ok) return { erro: 'Não foi possível enviar o e-mail do convite. Tente novamente.' };
+  return { id: convite.data.user.id };
+}
+
+// shortcut: percorre todas as contas, 1000 por vez; com dezenas de milhares de contas fica lento: aí trocar por uma função SQL
 async function buscarPorEmail(admin: SupabaseClient, email: string) {
-  for (let page = 1; page <= 20; page++) {
+  for (let page = 1; ; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) return null;
     const achado = data.users.find((u) => u.email?.toLowerCase() === email);
     if (achado) return achado;
     if (data.users.length < 1000) return null;
   }
-  return null;
 }
 
 async function emailsPorId(admin: SupabaseClient, ids: string[]) {
@@ -150,6 +170,26 @@ Deno.serve(async (req) => {
   if (corpo.acao === 'cadastrar') {
     const r = await criarConta(admin, nome, email, senha);
     return r.erro ? json({ erro: r.erro }, 400) : json({ ok: true, confirmar: true });
+  }
+
+  // Esqueci minha senha: responde igual exista ou não a conta, para não revelar quem é cliente
+  if (corpo.acao === 'recuperar_senha') {
+    if (!EMAIL_VALIDO.test(email)) return json({ erro: 'E-mail inválido.' }, 400);
+    const bloqueio = await limiteEnvio(admin, email);
+    if (bloqueio) return json({ erro: bloqueio }, 429);
+    if (await buscarPorEmail(admin, email)) {
+      const rec = await admin.auth.admin.generateLink({ type: 'recovery', email });
+      if (rec.error) console.error('generateLink recovery', rec.error.message);
+      else
+        await enviarEmail(
+          admin,
+          email,
+          'Crie uma nova senha no MedControl',
+          'Recebemos um pedido para trocar a senha da sua conta. Se não foi você, ignore este e-mail: sua senha continua a mesma.',
+          { texto: 'Criar nova senha', url: `${SITE}/auth/confirmar?token_hash=${rec.data.properties.hashed_token}&type=recovery` },
+        );
+    }
+    return json({ ok: true });
   }
 
   // As demais ações exigem login
@@ -199,10 +239,7 @@ Deno.serve(async (req) => {
     let id = existente?.id;
     let criada = false;
     if (!id) {
-      if (!senha) {
-        return json({ erro: 'Essa pessoa ainda não tem conta. Informe uma senha para criar a conta dela.' }, 400);
-      }
-      const r = await criarConta(admin, nome, email, senha, meuNome);
+      const r = await convidarNovaConta(admin, nome, email, meuNome);
       if (r.erro) return json({ erro: r.erro }, 400);
       id = r.id;
       criada = true;

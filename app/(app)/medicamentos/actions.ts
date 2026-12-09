@@ -114,7 +114,8 @@ export async function movimentarEstoque(_prev: FormState, formData: FormData): P
     p_valor: valor,
     p_observacao: observacao,
   });
-  if (error) return { erro: error.message };
+  // P0001 = mensagem escrita por nós na função do banco (já em português); o resto vira texto genérico
+  if (error) return { erro: error.code === 'P0001' ? error.message : 'Não foi possível salvar. Tente novamente.' };
 
   revalidatePath('/', 'layout');
   return { ok: tipo === 'reposicao' ? 'Reposição registrada.' : 'Estoque ajustado.' };
@@ -124,7 +125,7 @@ export async function alternarAtivo(formData: FormData) {
   const { supabase } = await getSessao();
   const id = String(formData.get('id'));
   const ativo = formData.get('ativo') === 'true';
-  await supabase
+  const { error } = await supabase
     .from('medicamentos')
     .update({
       ativo: !ativo,
@@ -133,12 +134,14 @@ export async function alternarAtivo(formData: FormData) {
       ...(!ativo && { ultimo_desconto_em: hojeSaoPaulo() }),
     })
     .eq('id', id);
+  if (error) throw new Error('Não foi possível desativar ou reativar o medicamento.');
   revalidatePath('/', 'layout');
 }
 
 export async function excluirMedicamento(formData: FormData) {
   const { supabase } = await getSessao();
-  await supabase.from('medicamentos').delete().eq('id', String(formData.get('id')));
+  const { error } = await supabase.from('medicamentos').delete().eq('id', String(formData.get('id')));
+  if (error) throw new Error('Não foi possível excluir o medicamento.');
   revalidatePath('/', 'layout');
   redirect('/');
 }

@@ -66,6 +66,10 @@ export function SenhaForm() {
     <form ref={ref} action={acao} className="cartao space-y-5 p-5 sm:p-7">
       <Titulo icone={KeyRound} titulo="Trocar senha" texto="Escolha uma senha nova com pelo menos 6 caracteres." />
       <div className="grid gap-5 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label htmlFor="atual" className="rotulo">Senha atual</label>
+          <input id="atual" name="atual" type={ver ? 'text' : 'password'} required autoComplete="current-password" className="campo" />
+        </div>
         <div>
           <label htmlFor="senha" className="rotulo">Nova senha</label>
           <div className="relative">
@@ -131,6 +135,10 @@ export function ExcluirContaForm() {
           <div>
             <label htmlFor="confirmacao" className="rotulo">Para confirmar, digite EXCLUIR</label>
             <input id="confirmacao" name="confirmacao" required autoComplete="off" autoCapitalize="characters" className="campo" />
+          </div>
+          <div>
+            <label htmlFor="senha-exclusao" className="rotulo">Sua senha</label>
+            <input id="senha-exclusao" name="senha" type="password" required autoComplete="current-password" className="campo" />
           </div>
           <Mensagem estado={estado} />
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

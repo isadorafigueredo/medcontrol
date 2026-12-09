@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { getSessao } from '@/lib/auth';
+import { getSessao, senhaConfere } from '@/lib/auth';
 import type { FormState } from '@/types';
 
 export async function salvarNome(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -21,7 +21,9 @@ export async function trocarSenha(_prev: FormState, formData: FormData): Promise
   const confirmar = String(formData.get('confirmar') ?? '');
   if (senha.length < 6) return { erro: 'A nova senha precisa ter pelo menos 6 caracteres.' };
   if (senha !== confirmar) return { erro: 'As senhas não são iguais.' };
-  const { supabase } = await getSessao();
+  const { supabase, user } = await getSessao();
+  if (!(await senhaConfere(user.email ?? '', String(formData.get('atual') ?? ''))))
+    return { erro: 'A senha atual está incorreta.' };
   const { error } = await supabase.auth.updateUser({ password: senha });
   if (error) {
     const igual = /different|same/i.test(error.message);
@@ -43,9 +45,11 @@ export async function salvarAvatar(avatar: string | null): Promise<FormState> {
 export async function excluirConta(_prev: FormState, formData: FormData): Promise<FormState> {
   if (String(formData.get('confirmacao') ?? '').trim().toUpperCase() !== 'EXCLUIR')
     return { erro: 'Digite EXCLUIR para confirmar.' };
-  const { supabase } = await getSessao();
+  const { supabase, user } = await getSessao();
+  if (!(await senhaConfere(user.email ?? '', String(formData.get('senha') ?? ''))))
+    return { erro: 'A senha está incorreta.' };
   const { error } = await supabase.functions.invoke('gerenciar-usuarios', { body: { acao: 'excluir_conta' } });
   if (error) return { erro: 'Não foi possível excluir a conta. Tente novamente.' };
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: 'local' });
   redirect('/login?conta=excluida');
 }

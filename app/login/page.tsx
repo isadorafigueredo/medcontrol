@@ -51,6 +51,9 @@ export default function LoginPage() {
             <div>
               <label htmlFor="senha" className="rotulo">Senha</label>
               <input id="senha" name="senha" type="password" autoComplete="current-password" required className="campo" />
+              <Link href="/recuperar-senha" className="mt-2 inline-block text-sm font-semibold text-primary-dark underline underline-offset-2">
+                Esqueci minha senha
+              </Link>
             </div>
             <BotaoEnviar className="btn-primario w-full min-h-[54px] text-lg" pendente="Entrando...">Entrar</BotaoEnviar>
           </form>

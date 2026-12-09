@@ -121,7 +121,7 @@ export default function PrivacidadePage() {
                 <><strong>Histórico de estoque:</strong> descontos automáticos, reposições e ajustes, com data e hora.</>,
                 <><strong>Configurações de lembretes:</strong> com quantos dias de antecedência você quer ser avisado e o registro dos avisos já enviados.</>,
                 <><strong>Pessoas que acompanham você:</strong> a ligação entre a sua conta e as contas que você convidou para ver seus medicamentos, e se cada convite já foi aceito.</>,
-                <><strong>Registro de e-mails de cadastro e convite:</strong> o endereço e a hora de cada e-mail de confirmação ou de convite enviado, para impedir envios em excesso. Fica guardado por no máximo 2 dias.</>,
+                <><strong>Registro de e-mails de cadastro, convite e recuperação de senha:</strong> o endereço e a hora de cada um desses e-mails enviados, para impedir envios em excesso. Fica guardado por no máximo 2 dias.</>,
                 <><strong>Preferências de perfil:</strong> o avatar escolhido entre as artes do MedControl. Não pedimos nem guardamos fotos.</>,
                 <><strong>Dados técnicos:</strong> para manter o serviço seguro e funcionando, os provedores de hospedagem registram automaticamente informações como endereço IP, data e hora de acesso e tipo de navegador.</>,
               ]}
@@ -168,7 +168,7 @@ export default function PrivacidadePage() {
                   <ul className="mt-2 space-y-1 pl-4">
                     <li>· <strong>Supabase</strong>: banco de dados e login (onde ficam sua conta e seus registros);</li>
                     <li>· <strong>Vercel</strong>: hospedagem do site;</li>
-                    <li>· <strong>Resend</strong>: envio dos e-mails de lembrete, que contêm o nome do medicamento e a previsão de término, e dos e-mails de confirmação de cadastro e de convite, que contêm o nome de quem convidou.</li>
+                    <li>· <strong>Resend</strong>: envio dos e-mails de lembrete, que contêm o nome do medicamento e a previsão de término, e dos e-mails de confirmação de cadastro, de convite (que contêm o nome de quem convidou) e de recuperação de senha.</li>
                   </ul>
                 </>,
                 <><strong>Autoridades:</strong> quando exigido por lei ou por ordem judicial.</>,
@@ -190,7 +190,7 @@ export default function PrivacidadePage() {
                 'Enquanto sua conta existir, guardamos seus dados para o serviço funcionar.',
                 'Ao excluir um medicamento, ele e o histórico dele são apagados.',
                 'Ao excluir sua conta, apagamos seu perfil, seus medicamentos, o histórico, os lembretes e os acessos ligados a você.',
-                'O registro de e-mails de cadastro e convite é apagado automaticamente em até 2 dias.',
+                'O registro de e-mails de cadastro, convite e recuperação de senha é apagado automaticamente em até 2 dias.',
                 'Registros técnicos e cópias de segurança dos fornecedores podem permanecer por um período limitado, até serem eliminados nos ciclos normais deles.',
               ]}
             />
